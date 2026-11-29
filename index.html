@@ -1,0 +1,5232 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="glass">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Squad Jam" />
+  <meta name="theme-color" content="#0b0d12" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <title>Squad Jam Player v0.8.2</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: rgba(20, 24, 33, 0.72);
+      --surface-2: rgba(28, 34, 46, 0.8);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f3f5f8;
+      --muted: #93a0b4;
+      --accent: #1db954;
+      --accent-hover: #22d361;
+      --wave: #8b5cf6;
+      --danger: #ef4444;
+      --card-blur: 20px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html[data-theme="oled"] {
+      --bg: #000000;
+      --surface: rgba(10, 12, 16, 0.94);
+      --surface-2: rgba(18, 22, 29, 0.96);
+      --border: rgba(255, 255, 255, 0.12);
+      --accent: #1db954;
+      --accent-hover: #22d361;
+      --wave: #8b5cf6;
+      --card-blur: 10px;
+    }
+
+    html[data-theme="glass"] {
+      --bg: #0b0d12;
+      --surface: rgba(24, 29, 42, 0.58);
+      --surface-2: rgba(34, 41, 58, 0.66);
+      --border: rgba(255, 255, 255, 0.14);
+      --accent: #1db954;
+      --accent-hover: #22d361;
+      --wave: #8b5cf6;
+      --card-blur: 22px;
+    }
+
+    html[data-theme="cyber"] {
+      --bg: #050816;
+      --surface: rgba(11, 16, 38, 0.82);
+      --surface-2: rgba(20, 28, 62, 0.86);
+      --border: rgba(56, 189, 248, 0.25);
+      --text: #eef6ff;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-hover: #22d3ee;
+      --wave: #c026d3;
+      --card-blur: 18px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    html {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      min-height: 100dvh;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--text);
+      min-height: 100dvh;
+      padding-top: max(16px, env(safe-area-inset-top));
+      padding-right: env(safe-area-inset-right, 0px);
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+      padding-left: env(safe-area-inset-left, 0px);
+    }
+
+    body.stage-open {
+      overflow: hidden;
+      height: 100dvh;
+    }
+
+    .is-ios .volume-row,
+    .is-ios #volume-row {
+      display: none !important;
+    }
+
+    .ambient-glow {
+      position: fixed;
+      inset: -60px;
+      z-index: -1;
+      pointer-events: none;
+      background-size: cover;
+      background-position: center;
+      filter: blur(80px) saturate(1.4);
+      opacity: 0;
+      transition: opacity 0.8s ease, background-image 0.8s ease;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      backdrop-filter: blur(var(--card-blur));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .topbar-details,
+    .topbar-details-inner {
+      display: contents;
+    }
+
+    .mobile-room-badge,
+    .mobile-settings-btn {
+      display: none;
+    }
+
+    .mobile-room-badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 9px;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+      min-width: 0;
+    }
+
+    .brand-ver {
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-weight: 600;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .room-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .inline-input, .theme-select {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .inline-input {
+      width: 80px;
+    }
+
+    .theme-select option {
+      background: #141821;
+      color: #f3f5f8;
+    }
+
+    .users-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--muted);
+      width: 100%;
+      flex-basis: 100%;
+      min-width: 0;
+    }
+
+    .user-chip {
+      background: rgba(29, 185, 84, 0.12);
+      color: #c7f9d7;
+      border: 1px solid rgba(29, 185, 84, 0.28);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s, box-shadow 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #06140b;
+      border-color: transparent;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-danger {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-like.liked {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.65);
+      color: #fecaca;
+    }
+
+    .btn-accent-active {
+      background: rgba(29, 185, 84, 0.22);
+      border-color: var(--accent);
+      color: #bbf7d0;
+    }
+
+    html[data-theme="cyber"] .btn-accent-active {
+      background: rgba(6, 182, 212, 0.22);
+      border-color: #22d3ee;
+      color: #cffafe;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border-radius: 10px;
+    }
+
+    .unlock-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(29, 185, 84, 0.14);
+      border: 1px solid rgba(29, 185, 84, 0.45);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    .unlock-banner.visible {
+      display: flex;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 860px) {
+      .grid {
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(var(--card-blur));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .loading-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      text-transform: none;
+      letter-spacing: 0;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .loading-pill.visible {
+      display: inline-flex;
+    }
+
+    .spinner {
+      width: 11px;
+      height: 11px;
+      border: 2px solid rgba(253, 230, 138, 0.35);
+      border-top-color: #fde68a;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .now-playing {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .cover {
+      width: 84px;
+      height: 84px;
+      border-radius: 14px;
+      object-fit: cover;
+      background: var(--surface-2);
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    .cover:hover {
+      transform: scale(1.03);
+    }
+
+    .track-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .track-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-artist {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .np-quick-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .visualizer-wrap {
+      background: rgba(11, 13, 18, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      height: 52px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+
+    .visualizer-canvas {
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .seek-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    input[type="range"].seek-bar {
+      width: 100%;
+      height: 28px;
+      margin: 0;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .transport {
+      display: grid;
+      grid-template-columns: auto 1fr 1.3fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-icon {
+      min-width: 44px;
+      padding: 10px 10px;
+      font-size: 1.05rem;
+    }
+
+    .player-tools-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .reaction-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .reaction-btn {
+      min-height: 36px;
+      min-width: 38px;
+      padding: 4px 8px;
+      font-size: 1.05rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .reaction-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .reaction-btn:active {
+      transform: scale(0.88);
+    }
+
+    .eq-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(15, 19, 28, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .eq-panel.visible {
+      display: flex;
+    }
+
+    .ios-audio-note {
+      display: none;
+      font-size: 0.82rem;
+      line-height: 1.35;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .ios-audio-note.visible {
+      display: block;
+    }
+
+    .eq-panel.ios-fx-disabled .eq-presets,
+    .eq-panel.ios-fx-disabled .eq-bands,
+    .eq-panel.ios-fx-disabled .audio-magic-box {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .eq-presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .eq-bands {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .eq-band {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 4px;
+    }
+
+    .eq-band-db {
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .eq-band-slider {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      width: 24px;
+      height: 88px;
+      margin: 2px 0;
+    }
+
+    .eq-band-freq {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .audio-magic-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .magic-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .slowed-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 150px;
+    }
+
+    .slowed-toggle.active {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 0 14px rgba(99, 102, 241, 0.4);
+    }
+
+    .crossfade-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .wave-box {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.14), rgba(29, 185, 84, 0.1));
+      border: 1px solid rgba(139, 92, 246, 0.35);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .wave-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .wave-title {
+      font-weight: 700;
+      font-size: 0.94rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .wave-toggle {
+      min-height: 38px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .wave-toggle.active {
+      background: linear-gradient(135deg, #8b5cf6, #1db954);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 0 16px rgba(139, 92, 246, 0.45);
+    }
+
+    .wave-modes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .wave-vibes {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .wave-mode-btn, .wave-vibe-btn {
+      min-height: 34px;
+      padding: 5px 8px;
+      font-size: 0.78rem;
+      border-radius: 10px;
+    }
+
+    .wave-mode-btn.active, .wave-vibe-btn.active {
+      background: rgba(139, 92, 246, 0.3);
+      border-color: #a78bfa;
+      color: #ede9fe;
+    }
+
+    .volume-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+    }
+
+    .volume-slider {
+      flex: 1;
+      height: 24px;
+      margin: 0;
+    }
+
+    .volume-pct {
+      font-size: 0.8rem;
+      color: var(--muted);
+      width: 44px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sleep-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+    }
+
+    .sleep-pills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .queue-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    @media (max-width: 640px) {
+      .tabs {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .tab-btn {
+      min-height: 40px;
+      padding: 6px 6px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #06140b;
+      border-color: transparent;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .search-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 1rem;
+      min-height: 44px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .local-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid transparent;
+    }
+
+    .row.clickable {
+      cursor: pointer;
+    }
+
+    .row.clickable:hover {
+      border-color: var(--border);
+    }
+
+    .row.active {
+      border-color: var(--accent);
+      background: rgba(29, 185, 84, 0.14);
+    }
+
+    .row-thumb {
+      width: 46px;
+      height: 46px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    .row-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .row-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .row-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .badge-e {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #475569;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .badge-local {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.64rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(34, 211, 238, 0.18);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      color: #67e8f9;
+      flex-shrink: 0;
+    }
+
+    .badge-clean {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #334155;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .smart-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .smart-card {
+      background: linear-gradient(135deg, rgba(29, 185, 84, 0.12), rgba(139, 92, 246, 0.12));
+      border: 1px solid var(--border);
+    }
+
+    .playlist-detail-header {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .playlist-detail-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .playlist-detail-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Wrapped Stats */
+    .wrapped-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-val {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .artist-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .artist-bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .artist-bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .artist-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--wave));
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.88rem;
+      text-align: center;
+      padding: 18px 8px;
+    }
+
+    .shortcuts-hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .import-textarea {
+      width: 100%;
+      min-height: 165px;
+      resize: vertical;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .import-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .import-result {
+      display: none;
+      font-size: 0.85rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+
+    .import-result.visible {
+      display: block;
+    }
+
+    @media (max-width: 600px) {
+      .shortcuts-hint {
+        display: none;
+      }
+      .row {
+        flex-wrap: wrap;
+      }
+      .row-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+    }
+
+    /* Stage Mode 2.0 Overlay */
+    .stage-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      min-height: 100dvh;
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      background: var(--bg);
+      padding-top: calc(env(safe-area-inset-top, 20px) + 14px);
+      padding-right: max(16px, env(safe-area-inset-right));
+      padding-bottom: calc(env(safe-area-inset-bottom, 16px) + 16px);
+      padding-left: max(16px, env(safe-area-inset-left));
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      overscroll-behavior-y: none;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    }
+
+    .stage-overlay.visible {
+      display: flex;
+    }
+
+    .stage-overlay.is-dragging {
+      transition: none;
+    }
+
+    .stage-grabber {
+      display: flex;
+      justify-content: center;
+      padding: 0 0 2px;
+      flex-shrink: 0;
+      cursor: grab;
+    }
+
+    .stage-grabber span {
+      width: 40px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.3);
+      display: block;
+    }
+
+    .stage-backdrop {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .stage-bg {
+      position: absolute;
+      inset: -80px;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+      filter: blur(90px) saturate(1.5);
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    .stage-reactive-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .stage-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: radial-gradient(circle at top left, rgba(10, 12, 18, 0.3), rgba(8, 10, 15, 0.78));
+      pointer-events: none;
+    }
+
+    .stage-inner {
+      position: relative;
+      z-index: 3;
+      max-width: 1200px;
+      width: 100%;
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .stage-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .stage-content {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 860px) {
+      .stage-content {
+        grid-template-columns: 400px 1fr;
+        grid-template-rows: 1fr;
+        align-items: center;
+        gap: 36px;
+      }
+    }
+
+    .stage-player-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+      text-align: center;
+    }
+
+    .stage-cover {
+      width: min(290px, 56vw);
+      height: min(290px, 56vw);
+      border-radius: 22px;
+      object-fit: cover;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #141821;
+      touch-action: pan-y;
+      will-change: transform, opacity;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    }
+
+    .stage-cover.is-swiping {
+      transition: none;
+    }
+
+    @media (max-width: 859px) {
+      .stage-cover {
+        width: 128px;
+        height: 128px;
+        border-radius: 16px;
+      }
+    }
+
+    .stage-meta {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .stage-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-artist {
+      color: rgba(243, 245, 248, 0.72);
+      font-size: 0.98rem;
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-viz-wrap {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      height: 64px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 8px 12px;
+      overflow: hidden;
+    }
+
+    .stage-controls {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stage-transport {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stage-lyrics-col {
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(15, 18, 26, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 22px;
+      padding: 18px 20px;
+      overflow: hidden;
+    }
+
+    .stage-lyrics-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      padding: 32px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .lyric-line {
+      font-size: 1.15rem;
+      font-weight: 700;
+      line-height: 1.45;
+      color: rgba(243, 245, 248, 0.42);
+      filter: blur(0.6px);
+      cursor: pointer;
+      transition: color 0.25s ease, transform 0.25s ease, filter 0.25s ease, opacity 0.25s ease;
+      transform-origin: left center;
+      padding: 4px 6px;
+      border-radius: 8px;
+    }
+
+    .lyric-line:hover {
+      color: rgba(243, 245, 248, 0.85);
+      filter: none;
+    }
+
+    .lyric-line.active {
+      color: #ffffff;
+      font-size: 1.45rem;
+      filter: none;
+      text-shadow: 0 2px 18px rgba(255, 255, 255, 0.25);
+    }
+
+    .plain-lyrics {
+      white-space: pre-wrap;
+      font-size: 1.05rem;
+      line-height: 1.75;
+      color: rgba(243, 245, 248, 0.86);
+    }
+
+    .lyrics-empty {
+      margin: auto;
+      text-align: center;
+      color: rgba(243, 245, 248, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Compact Mini-Player Overlay Mode */
+    .mini-player-bar {
+      display: none;
+    }
+
+    body.mini-mode {
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    body.mini-mode .app,
+    body.mini-mode .stage-overlay {
+      display: none !important;
+    }
+
+    body.mini-mode .mini-player-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px max(14px, env(safe-area-inset-bottom)) 12px;
+      height: calc(100dvh - 16px);
+    }
+
+    .mini-cover {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--surface-2);
+    }
+
+    .mini-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .mini-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-artist {
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Floating Reactions Layer */
+    .reactions-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .floating-reaction {
+      position: absolute;
+      bottom: 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      pointer-events: none;
+      animation: reactionFloat 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .floating-reaction-emoji {
+      font-size: 2.3rem;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5));
+    }
+
+    .floating-reaction-sender {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+
+    @keyframes reactionFloat {
+      0% { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
+      15% { transform: translate3d(0, -40px, 0) scale(1.12); opacity: 1; }
+      100% { transform: translate3d(var(--drift, 0px), -74vh, 0) scale(0.95); opacity: 0; }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(5, 7, 11, 0.78);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal-backdrop.visible {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: #141821;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      height: 100dvh;
+      min-height: 100dvh;
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+      background: rgba(11, 13, 18, 0.96);
+      backdrop-filter: blur(12px);
+    }
+
+    .auth-overlay.visible {
+      display: flex;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 360px;
+      background: #141821;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .auth-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .auth-sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0;
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .auth-error {
+      color: #fca5a5;
+      font-size: 0.85rem;
+      min-height: 1.1em;
+    }
+
+    .row-title > span:first-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 640px) {
+      .app {
+        padding: 0 12px;
+        gap: 10px;
+      }
+
+      .grid > *,
+      .card,
+      .card > *,
+      .now-playing,
+      .card-title,
+      .player-tools-row,
+      .reaction-bar,
+      .wave-box,
+      .wave-top,
+      .wave-modes,
+      .wave-vibes,
+      .sleep-bar,
+      .row,
+      .row-info,
+      .row-title,
+      .row-sub {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .card {
+        padding: 14px 12px;
+      }
+
+      .now-playing {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .cover {
+        width: 64px;
+        height: 64px;
+        border-radius: 12px;
+      }
+
+      .track-meta {
+        min-width: 0;
+        flex: 1 1 150px;
+      }
+
+      .np-quick-actions {
+        flex-shrink: 0;
+      }
+
+      .btn-label {
+        display: none;
+      }
+
+      /* Collapsible mobile topbar */
+      .topbar {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        gap: 0;
+        padding: 10px 12px;
+      }
+
+      .topbar-row {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .brand {
+        flex: 1;
+        gap: 8px;
+        font-size: 0.96rem;
+      }
+
+      .brand-player-suffix,
+      .brand-ver {
+        display: none;
+      }
+
+      .mobile-room-badge {
+        display: inline-flex;
+        align-items: center;
+      }
+
+      .mobile-settings-btn {
+        display: inline-flex;
+        width: 38px;
+        height: 38px;
+        min-height: 38px;
+        padding: 0;
+        border-radius: 10px;
+        flex-shrink: 0;
+      }
+
+      .topbar-details {
+        display: grid;
+        grid-template-rows: 0fr;
+        opacity: 0;
+        transition: grid-template-rows 0.24s ease, opacity 0.2s ease, margin-top 0.24s ease;
+      }
+
+      .topbar-details-inner {
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .topbar.expanded .topbar-details {
+        grid-template-rows: 1fr;
+        opacity: 1;
+        margin-top: 10px;
+      }
+
+      .room-controls {
+        width: 100%;
+      }
+
+      /* Symmetric centered transport buttons */
+      .transport,
+      .stage-transport {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        flex-wrap: nowrap;
+        max-width: 100%;
+      }
+
+      .transport .btn,
+      .stage-transport .btn {
+        border-radius: 50%;
+        padding: 0;
+        min-width: 0;
+        min-height: 0;
+        flex-shrink: 0;
+      }
+
+      #dislike-btn,
+      #like-btn,
+      #stage-like-btn,
+      #stage-repeat-btn {
+        width: 44px;
+        height: 44px;
+        font-size: 1rem;
+      }
+
+      #prev-btn,
+      #next-btn,
+      #stage-prev-btn,
+      #stage-next-btn {
+        width: 48px;
+        height: 48px;
+        font-size: 1.05rem;
+      }
+
+      #play-pause-btn,
+      #stage-play-pause-btn {
+        width: 60px;
+        height: 60px;
+        font-size: 1.35rem;
+      }
+
+      /* Compact mobile Stage Mode */
+      .stage-inner {
+        gap: 8px;
+        height: auto;
+        min-height: 100%;
+      }
+
+      .stage-topbar .btn {
+        min-height: 36px;
+        padding: 6px 10px;
+      }
+
+      #stage-close-btn {
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        border-radius: 50%;
+      }
+
+      .stage-content {
+        gap: 10px;
+        grid-template-rows: auto minmax(165px, 1fr);
+      }
+
+      .stage-player-col {
+        gap: 8px;
+      }
+
+      .stage-cover {
+        width: min(200px, 48vw);
+        height: min(200px, 48vw);
+        border-radius: 16px;
+      }
+
+      .stage-title {
+        font-size: 1.12rem;
+      }
+
+      .stage-artist {
+        font-size: 0.88rem;
+      }
+
+      .stage-viz-wrap {
+        height: 44px;
+        padding: 5px 10px;
+      }
+
+      .stage-lyrics-col {
+        padding: 12px 14px;
+        border-radius: 16px;
+        min-height: 165px;
+      }
+
+      .stage-lyrics-scroll {
+        padding: 12px 4px;
+        gap: 10px;
+      }
+
+      .lyric-line {
+        font-size: 1.02rem;
+      }
+
+      .lyric-line.active {
+        font-size: 1.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="ambient-glow" class="ambient-glow"></div>
+  <div id="reactions-layer" class="reactions-layer"></div>
+
+  <!-- Compact Desktop Always-on-Top Mini-Player -->
+  <div class="mini-player-bar" id="mini-player-bar">
+    <img id="mini-cover" class="mini-cover" src="/icon.svg" alt="" />
+    <div class="mini-meta">
+      <div id="mini-title" class="mini-title">Очередь пуста</div>
+      <div id="mini-artist" class="mini-artist">Squad Jam</div>
+    </div>
+    <button id="mini-play-btn" class="btn btn-primary btn-sm" type="button">▶</button>
+    <button id="mini-next-btn" class="btn btn-sm" type="button">⏭</button>
+    <button id="mini-expand-btn" class="btn btn-sm" type="button" title="Развернуть обратно">⛶</button>
+  </div>
+
+  <div id="auth-overlay" class="auth-overlay" aria-modal="true" role="dialog">
+    <div class="auth-card">
+      <h1 class="auth-title">
+        <span class="brand-dot"></span>
+        <span>Squad Jam</span>
+      </h1>
+      <p class="auth-sub">Введите инвайт-код сквада для входа в плеер</p>
+      <form id="auth-form" class="auth-form">
+        <input
+          id="auth-password"
+          class="search-input"
+          type="password"
+          placeholder="Инвайт-код..."
+          autocomplete="current-password"
+          required
+        />
+        <div id="auth-error" class="auth-error"></div>
+        <button id="auth-submit-btn" class="btn btn-primary" type="submit">Войти</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="playlist-picker-modal" class="modal-backdrop" aria-modal="true" role="dialog">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>Добавить в плейлист</span>
+        <button id="picker-close-btn" class="btn btn-sm" type="button">✕</button>
+      </div>
+      <div id="picker-track-label" class="row-sub" style="margin-top:-4px;"></div>
+      <div id="picker-list" class="list" style="max-height:240px;"></div>
+      <form id="picker-create-form" class="search-form">
+        <input id="picker-new-name" class="search-input" type="text" placeholder="Новый плейлист..." maxlength="80" />
+        <button class="btn btn-primary btn-sm" type="submit">+ Создать</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="playlist-import-modal" class="modal-backdrop" aria-modal="true" role="dialog">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-header">
+        <span>📥 Импорт плейлиста из текста</span>
+        <button id="import-close-btn" class="btn btn-sm" type="button">✕</button>
+      </div>
+      <form id="playlist-import-form" class="auth-form">
+        <input
+          id="import-playlist-name"
+          class="search-input"
+          type="text"
+          placeholder="Название плейлиста"
+          maxlength="80"
+          required
+        />
+        <textarea
+          id="import-playlist-text"
+          class="import-textarea"
+          placeholder="Вставь список треков (каждый с новой строки):&#10;Artist - Track 1&#10;Artist - Track 2"
+          required
+        ></textarea>
+        <div id="import-result" class="import-result"></div>
+        <button id="import-submit-btn" class="btn btn-primary" type="submit">Импортировать</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Stage Mode 2.0 Fullscreen Overlay -->
+  <div id="stage-overlay" class="stage-overlay" aria-modal="true" role="dialog">
+    <div class="stage-backdrop" aria-hidden="true">
+      <div id="stage-bg" class="stage-bg"></div>
+      <canvas id="stage-reactive-bg" class="stage-reactive-bg"></canvas>
+      <div class="stage-scrim"></div>
+    </div>
+    <div class="stage-inner">
+      <div class="stage-grabber" aria-hidden="true"><span></span></div>
+      <div class="stage-topbar">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span>Stage Mode</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="stage-poster-btn" class="btn btn-sm" type="button" title="Постер">🖼️<span class="btn-label"> Постер</span></button>
+          <button id="stage-close-btn" class="btn btn-sm" type="button" title="Закрыть Stage Mode">✕<span class="btn-label"> Свернуть</span></button>
+        </div>
+      </div>
+
+      <div class="stage-content">
+        <div class="stage-player-col">
+          <img id="stage-cover" class="stage-cover" src="/icon.svg" alt="Обложка" />
+          <div class="stage-meta">
+            <div id="stage-title" class="stage-title">Очередь пуста</div>
+            <div id="stage-artist" class="stage-artist"></div>
+          </div>
+
+          <div class="stage-viz-wrap">
+            <canvas id="stage-visualizer" class="visualizer-canvas"></canvas>
+          </div>
+
+          <div class="stage-controls">
+            <input id="stage-seek-bar" class="seek-bar" type="range" min="0" max="100" value="0" step="0.5" />
+            <div class="time-row">
+              <span id="stage-time-current">0:00</span>
+              <span id="stage-time-total">0:00</span>
+            </div>
+            <div class="stage-transport">
+              <button id="stage-like-btn" class="btn btn-sm btn-like" type="button">🤍</button>
+              <button id="stage-prev-btn" class="btn btn-sm" type="button" title="Предыдущий трек">⏮<span class="btn-label"> Предыдущий</span></button>
+              <button id="stage-play-pause-btn" class="btn btn-primary" type="button">▶<span class="btn-label"> Играть</span></button>
+              <button id="stage-next-btn" class="btn btn-sm" type="button" title="Следующий трек">⏭</button>
+              <button id="stage-repeat-btn" class="btn btn-sm" type="button">🔁</button>
+            </div>
+          </div>
+
+          <div class="reaction-bar" data-reaction-bar>
+            <button class="reaction-btn" type="button" data-emoji="🔥">🔥</button>
+            <button class="reaction-btn" type="button" data-emoji="🥶">🥶</button>
+            <button class="reaction-btn" type="button" data-emoji="❤️">❤️</button>
+            <button class="reaction-btn" type="button" data-emoji="💀">💀</button>
+            <button class="reaction-btn" type="button" data-emoji="🎧">🎧</button>
+            <button class="reaction-btn" type="button" data-emoji="🗿">🗿</button>
+          </div>
+        </div>
+
+        <div class="stage-lyrics-col">
+          <div class="card-title" style="margin-bottom:6px;">
+            <span>Текст песни</span>
+            <span id="stage-lyrics-status"></span>
+          </div>
+          <div id="stage-lyrics-body" class="stage-lyrics-scroll">
+            <div class="lyrics-empty">Выберите трек для отображения текста</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+    <header class="topbar" id="topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <span class="brand-dot" id="ws-dot"></span>
+          <span>Squad Jam<span class="brand-player-suffix"> Player</span></span>
+          <span class="brand-ver">v0.8.2</span>
+          <span id="mobile-room-badge" class="mobile-room-badge">main · 1</span>
+        </div>
+        <button id="topbar-settings-btn" class="btn btn-sm mobile-settings-btn" type="button" aria-expanded="false" aria-label="Настройки комнаты">⚙️</button>
+      </div>
+      <div class="topbar-details" id="topbar-details">
+        <div class="topbar-details-inner">
+          <div class="room-controls">
+            <label class="pill">
+              <span>Тема:</span>
+              <select id="theme-select" class="theme-select" aria-label="Тема">
+                <option value="glass">Apple Glass</option>
+                <option value="oled">OLED Black</option>
+                <option value="cyber">Cyber Neon</option>
+              </select>
+            </label>
+            <label class="pill">
+              <span>Ник:</span>
+              <input id="name-input" class="inline-input" maxlength="24" placeholder="Гость" aria-label="Никнейм" />
+            </label>
+            <label class="pill">
+              <span>Комната:</span>
+              <input id="room-input" class="inline-input" value="main" aria-label="ID комнаты" />
+            </label>
+            <button id="join-room-btn" class="btn btn-sm" type="button">Войти</button>
+            <button id="copy-link-btn" class="btn btn-sm" type="button">Ссылка</button>
+            <button id="mini-mode-btn" class="btn btn-sm" type="button" style="display:none;" title="Мини-плеер поверх окон">🗗 Мини</button>
+          </div>
+          <div class="users-bar" id="users-bar">
+            <span>Слушателей (1):</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="unlock-banner" class="unlock-banner">
+      <span>Нажмите, чтобы синхронизировать звук в Safari</span>
+      <button id="unlock-btn" class="btn btn-primary btn-sm" type="button">Включить звук</button>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <div class="card-title">
+          <span>Сейчас играет</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="audio-loading" class="loading-pill"><span class="spinner"></span>Загрузка аудио...</span>
+            <span id="sync-status">Синхронизация...</span>
+          </div>
+        </div>
+
+        <div class="now-playing">
+          <img id="np-cover" class="cover" src="/icon.svg" alt="Обложка" title="Открыть Stage Mode" />
+          <div class="track-meta">
+            <div id="np-title" class="track-title">Очередь пуста</div>
+            <div id="np-artist" class="track-artist">Найдите трек или включите Свою Волну</div>
+          </div>
+          <div class="np-quick-actions">
+            <button id="stage-open-btn" class="btn btn-sm" type="button" title="Открыть Stage Mode">🎤 Stage</button>
+            <button id="np-pin-btn" class="btn btn-sm" type="button" title="Закрепить офлайн">📌</button>
+            <button id="np-playlist-btn" class="btn btn-sm" type="button" title="+ в плейлист">📁+</button>
+          </div>
+        </div>
+
+        <div class="visualizer-wrap">
+          <canvas id="mini-visualizer" class="visualizer-canvas"></canvas>
+        </div>
+
+        <div class="seek-wrap">
+          <input id="seek-bar" class="seek-bar" type="range" min="0" max="100" value="0" step="0.5" />
+          <div class="time-row">
+            <span id="time-current">0:00</span>
+            <span id="time-total">0:00</span>
+          </div>
+        </div>
+
+        <div class="transport">
+          <button id="dislike-btn" class="btn btn-icon" type="button" title="Не нравится (пропустить)">👎</button>
+          <button id="prev-btn" class="btn" type="button" title="Предыдущий трек">⏮<span class="btn-label"> Предыдущий</span></button>
+          <button id="play-pause-btn" class="btn btn-primary" type="button">▶<span class="btn-label"> Играть</span></button>
+          <button id="next-btn" class="btn" type="button" title="Следующий трек"><span class="btn-label">След. </span>⏭</button>
+          <button id="like-btn" class="btn btn-icon btn-like" type="button" title="Лайк">🤍</button>
+        </div>
+
+        <div class="player-tools-row">
+          <div class="reaction-bar" data-reaction-bar>
+            <button class="reaction-btn" type="button" data-emoji="🔥">🔥</button>
+            <button class="reaction-btn" type="button" data-emoji="🥶">🥶</button>
+            <button class="reaction-btn" type="button" data-emoji="❤️">❤️</button>
+            <button class="reaction-btn" type="button" data-emoji="💀">💀</button>
+            <button class="reaction-btn" type="button" data-emoji="🎧">🎧</button>
+            <button class="reaction-btn" type="button" data-emoji="🗿">🗿</button>
+          </div>
+          <button id="eq-toggle-btn" class="btn btn-sm" type="button">🎚️ EQ & FX</button>
+        </div>
+
+        <div id="eq-panel" class="eq-panel">
+          <div id="ios-audio-note" class="ios-audio-note">📱 На iPhone эффекты отключены, чтобы музыка играла с выключенным экраном</div>
+          <div class="card-title">
+            <span>5-полосный Эквалайзер</span>
+            <span id="eq-active-preset">Flat</span>
+          </div>
+          <div class="eq-presets" id="eq-presets"></div>
+          <div class="eq-bands" id="eq-bands"></div>
+          <div class="audio-magic-box">
+            <div class="magic-row">
+              <button id="autogain-toggle-btn" class="btn btn-sm" type="button">⚖️ Auto-Gain</button>
+              <button id="eightd-toggle-btn" class="btn btn-sm" type="button">🎧 8D Audio</button>
+            </div>
+            <div class="magic-row">
+              <span style="font-size:0.82rem;color:var(--muted);font-weight:600;">💥 Bass Punch (80Hz):</span>
+              <div class="slowed-controls">
+                <input id="bass-punch-slider" class="volume-slider" type="range" min="0" max="12" step="0.5" value="0" aria-label="Bass Punch" />
+                <span id="bass-punch-label" class="volume-pct">+0dB</span>
+              </div>
+            </div>
+            <div class="magic-row">
+              <button id="slowed-toggle-btn" class="btn btn-sm slowed-toggle" type="button">🌙 Slowed + Reverb</button>
+              <div class="slowed-controls">
+                <input id="slowed-rate-slider" class="volume-slider" type="range" min="0.75" max="1.0" step="0.01" value="0.85" aria-label="Скорость Slowed" />
+                <span id="slowed-rate-label" class="volume-pct">0.85x</span>
+              </div>
+            </div>
+            <div class="magic-row">
+              <span style="font-size:0.82rem;color:var(--muted);font-weight:600;">Crossfade:</span>
+              <div class="crossfade-group" id="crossfade-group">
+                <button class="btn btn-sm btn-accent-active" type="button" data-crossfade="0">Выкл</button>
+                <button class="btn btn-sm" type="button" data-crossfade="3">3 сек</button>
+                <button class="btn btn-sm" type="button" data-crossfade="5">5 сек</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wave-box">
+          <div class="wave-top">
+            <div class="wave-title">
+              <span>🌊 Своя Волна 2.0</span>
+            </div>
+            <button id="wave-toggle-btn" class="btn wave-toggle" type="button">Выкл</button>
+          </div>
+          <div class="wave-modes">
+            <button class="btn wave-mode-btn active" type="button" data-wave-mode="flow">Поток</button>
+            <button class="btn wave-mode-btn" type="button" data-wave-mode="discovery">Новое</button>
+            <button class="btn wave-mode-btn" type="button" data-wave-mode="favorites">Любимое</button>
+          </div>
+          <div class="wave-vibes">
+            <button class="btn wave-vibe-btn active" type="button" data-wave-vibe="any">Любой вайб</button>
+            <button class="btn wave-vibe-btn" type="button" data-wave-vibe="gym">💪 Зал / Кач</button>
+            <button class="btn wave-vibe-btn" type="button" data-wave-vibe="focus">🎯 Катка / Фокус</button>
+            <button class="btn wave-vibe-btn" type="button" data-wave-vibe="chill">🌙 Ночной чилл</button>
+          </div>
+        </div>
+
+        <div class="volume-row" id="volume-row">
+          <button id="mute-btn" class="btn btn-sm" type="button" aria-label="Без звука">🔊</button>
+          <input id="volume-slider" class="volume-slider" type="range" min="0" max="100" value="100" aria-label="Громкость" />
+          <span id="volume-pct" class="volume-pct">100%</span>
+        </div>
+
+        <div class="sleep-bar">
+          <span id="sleep-timer-status" style="font-size:0.8rem;color:var(--muted);font-weight:600;">⏱️ Таймер сна: Выкл</span>
+          <div class="sleep-pills">
+            <button class="btn btn-sm btn-accent-active" type="button" data-sleep="0">Выкл</button>
+            <button class="btn btn-sm" type="button" data-sleep="15">15м</button>
+            <button class="btn btn-sm" type="button" data-sleep="30">30м</button>
+            <button class="btn btn-sm" type="button" data-sleep="60">60м</button>
+          </div>
+        </div>
+
+        <div class="card-title" style="margin-top: 2px;">
+          <span>Очередь Джема (<span id="queue-count">0 треков</span>)</span>
+          <div class="queue-actions">
+            <button id="repeat-btn" class="btn btn-sm" type="button" title="Повтор одного трека">🔁 Повтор</button>
+            <button id="shuffle-queue-btn" class="btn btn-sm" type="button" title="Перемешать очередь">🔀 Перемешать</button>
+            <button id="clear-queue-btn" class="btn btn-sm btn-danger" type="button">Очистить</button>
+          </div>
+        </div>
+        <div id="queue-list" class="list">
+          <div class="empty">Очередь пока пуста</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="tabs">
+          <button id="tab-search-btn" class="btn tab-btn active" type="button">Поиск</button>
+          <button id="tab-likes-btn" class="btn tab-btn" type="button">Лайки</button>
+          <button id="tab-playlists-btn" class="btn tab-btn" type="button">Плейлисты</button>
+          <button id="tab-history-btn" class="btn tab-btn" type="button">История</button>
+          <button id="tab-stats-btn" class="btn tab-btn" type="button">📊 Статистика</button>
+        </div>
+
+        <div id="panel-search" class="tab-panel active">
+          <div class="local-toolbar">
+            <button id="local-rescan-btn" class="btn btn-sm" type="button">🔄 Сканировать локальную папку</button>
+            <button id="local-filter-btn" class="btn btn-sm" type="button">💿 Мои FLAC / MP3 (<span id="local-count">0</span>)</button>
+          </div>
+          <form id="search-form" class="search-form">
+            <input id="search-input" class="search-input" type="search" placeholder="Исполнитель или трек..." autocomplete="off" />
+            <button class="btn btn-primary" type="submit">Найти</button>
+          </form>
+          <div id="search-results" class="list">
+            <div class="empty">Введите запрос для поиска или откройте локальные треки</div>
+          </div>
+        </div>
+
+        <div id="panel-likes" class="tab-panel">
+          <div class="card-title">
+            <span>Мои лайки</span>
+            <span id="likes-count">0 треков</span>
+          </div>
+          <div id="likes-list" class="list">
+            <div class="empty">Лайкнутых треков пока нет</div>
+          </div>
+        </div>
+
+        <div id="panel-playlists" class="tab-panel">
+          <div id="playlists-home-view" style="display:flex;flex-direction:column;gap:12px;">
+            <div id="smart-playlists-list" class="smart-section"></div>
+            <form id="playlist-create-form" class="search-form">
+              <input id="playlist-name-input" class="search-input" type="text" placeholder="Название плейлиста..." maxlength="80" autocomplete="off" />
+              <button class="btn btn-primary" type="submit">Создать плейлист</button>
+            </form>
+            <button id="playlist-import-open-btn" class="btn btn-sm" type="button">📥 Импорт из текста</button>
+            <div id="playlists-list" class="list">
+              <div class="empty">Плейлистов пока нет</div>
+            </div>
+          </div>
+
+          <div id="playlist-detail-view" style="display:none;flex-direction:column;gap:12px;">
+            <div class="playlist-detail-header">
+              <div class="playlist-detail-top">
+                <button id="playlist-back-btn" class="btn btn-sm" type="button">← Все плейлисты</button>
+                <strong id="playlist-detail-title" style="font-size:1rem;">Плейлист</strong>
+              </div>
+              <div class="playlist-detail-actions">
+                <button id="playlist-queue-btn" class="btn btn-primary btn-sm" type="button">▶ В очередь</button>
+                <button id="playlist-shuffle-btn" class="btn btn-sm" type="button">🔀 Перемешать</button>
+                <button id="playlist-pin-all-btn" class="btn btn-sm" type="button">📌 Закрепить плейлист офлайн</button>
+              </div>
+            </div>
+            <div id="playlist-tracks-list" class="list">
+              <div class="empty">В плейлисте пока нет треков</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-history" class="tab-panel">
+          <div class="card-title">
+            <span>История прослушиваний</span>
+            <button id="history-refresh-btn" class="btn btn-sm" type="button">Обновить</button>
+          </div>
+          <div id="history-list" class="list">
+            <div class="empty">История пока пуста</div>
+          </div>
+        </div>
+
+        <div id="panel-stats" class="tab-panel">
+          <div class="card-title">
+            <span>Личный Wrapped</span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm" type="button" data-wrapped-days="7">7 дней</button>
+              <button class="btn btn-sm btn-accent-active" type="button" data-wrapped-days="30">30 дней</button>
+              <button class="btn btn-sm" type="button" data-wrapped-days="0">Всё время</button>
+            </div>
+          </div>
+          <div id="wrapped-body" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="empty">Загрузка статистики...</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="shortcuts-hint">
+      Клавиатура на ПК: Пробел — Пауза/Старт · ← / → — -5/+5 сек · Esc — Закрыть Stage Mode · Ctrl+Alt+M — Мини-плеер
+    </div>
+  </div>
+
+  <!-- Single persistent audio element (never recreated on track change for iOS Safari) -->
+  <audio id="audio-player" playsinline webkit-playsinline preload="auto"></audio>
+
+  <script>
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS) {
+      document.documentElement.classList.add("is-ios");
+    }
+    const audio = document.getElementById("audio-player");
+    audio.setAttribute("playsinline", "");
+    audio.setAttribute("webkit-playsinline", "");
+    audio.preload = "auto";
+    const ambientGlow = document.getElementById("ambient-glow");
+    const reactionsLayer = document.getElementById("reactions-layer");
+
+    const themeSelect = document.getElementById("theme-select");
+    const miniModeBtn = document.getElementById("mini-mode-btn");
+    const miniCover = document.getElementById("mini-cover");
+    const miniTitle = document.getElementById("mini-title");
+    const miniArtist = document.getElementById("mini-artist");
+    const miniPlayBtn = document.getElementById("mini-play-btn");
+    const miniNextBtn = document.getElementById("mini-next-btn");
+    const miniExpandBtn = document.getElementById("mini-expand-btn");
+
+    const authOverlay = document.getElementById("auth-overlay");
+    const authForm = document.getElementById("auth-form");
+    const authPasswordInput = document.getElementById("auth-password");
+    const authError = document.getElementById("auth-error");
+    const authSubmitBtn = document.getElementById("auth-submit-btn");
+
+    const pickerModal = document.getElementById("playlist-picker-modal");
+    const pickerCloseBtn = document.getElementById("picker-close-btn");
+    const pickerTrackLabel = document.getElementById("picker-track-label");
+    const pickerList = document.getElementById("picker-list");
+    const pickerCreateForm = document.getElementById("picker-create-form");
+    const pickerNewName = document.getElementById("picker-new-name");
+
+    const stageOverlay = document.getElementById("stage-overlay");
+    const stageBg = document.getElementById("stage-bg");
+    const stageReactiveCanvas = document.getElementById("stage-reactive-bg");
+    const stageOpenBtn = document.getElementById("stage-open-btn");
+    const stagePosterBtn = document.getElementById("stage-poster-btn");
+    const stageCloseBtn = document.getElementById("stage-close-btn");
+    const stageCover = document.getElementById("stage-cover");
+    const stageTitle = document.getElementById("stage-title");
+    const stageArtist = document.getElementById("stage-artist");
+    const stageSeekBar = document.getElementById("stage-seek-bar");
+    const stageTimeCurrent = document.getElementById("stage-time-current");
+    const stageTimeTotal = document.getElementById("stage-time-total");
+    const stageLikeBtn = document.getElementById("stage-like-btn");
+    const stagePrevBtn = document.getElementById("stage-prev-btn");
+    const stagePlayPauseBtn = document.getElementById("stage-play-pause-btn");
+    const stageNextBtn = document.getElementById("stage-next-btn");
+    const stageRepeatBtn = document.getElementById("stage-repeat-btn");
+    const stageLyricsStatus = document.getElementById("stage-lyrics-status");
+    const stageLyricsBody = document.getElementById("stage-lyrics-body");
+
+    const miniVisualizerCanvas = document.getElementById("mini-visualizer");
+    const stageVisualizerCanvas = document.getElementById("stage-visualizer");
+
+    const eqToggleBtn = document.getElementById("eq-toggle-btn");
+    const eqPanel = document.getElementById("eq-panel");
+    const iosAudioNote = document.getElementById("ios-audio-note");
+    const eqActivePresetEl = document.getElementById("eq-active-preset");
+    const eqPresetsEl = document.getElementById("eq-presets");
+    const eqBandsEl = document.getElementById("eq-bands");
+
+    const autoGainToggleBtn = document.getElementById("autogain-toggle-btn");
+    const eightDToggleBtn = document.getElementById("eightd-toggle-btn");
+    const bassPunchSlider = document.getElementById("bass-punch-slider");
+    const bassPunchLabel = document.getElementById("bass-punch-label");
+    const slowedToggleBtn = document.getElementById("slowed-toggle-btn");
+    const slowedRateSlider = document.getElementById("slowed-rate-slider");
+    const slowedRateLabel = document.getElementById("slowed-rate-label");
+    const crossfadeBtns = Array.from(document.querySelectorAll("[data-crossfade]"));
+
+    const sleepTimerStatus = document.getElementById("sleep-timer-status");
+    const sleepBtns = Array.from(document.querySelectorAll("[data-sleep]"));
+
+    const importModal = document.getElementById("playlist-import-modal");
+    const importOpenBtn = document.getElementById("playlist-import-open-btn");
+    const importCloseBtn = document.getElementById("import-close-btn");
+    const importForm = document.getElementById("playlist-import-form");
+    const importNameInput = document.getElementById("import-playlist-name");
+    const importTextInput = document.getElementById("import-playlist-text");
+    const importResultEl = document.getElementById("import-result");
+    const importSubmitBtn = document.getElementById("import-submit-btn");
+
+    const topbar = document.getElementById("topbar");
+    const mobileRoomBadge = document.getElementById("mobile-room-badge");
+    const topbarSettingsBtn = document.getElementById("topbar-settings-btn");
+    const wsDot = document.getElementById("ws-dot");
+    const nameInput = document.getElementById("name-input");
+    const roomInput = document.getElementById("room-input");
+    const joinRoomBtn = document.getElementById("join-room-btn");
+    const copyLinkBtn = document.getElementById("copy-link-btn");
+    const usersBar = document.getElementById("users-bar");
+    const unlockBanner = document.getElementById("unlock-banner");
+    const unlockBtn = document.getElementById("unlock-btn");
+    const syncStatus = document.getElementById("sync-status");
+    const audioLoading = document.getElementById("audio-loading");
+
+    const npCover = document.getElementById("np-cover");
+    const npTitle = document.getElementById("np-title");
+    const npArtist = document.getElementById("np-artist");
+    const npPinBtn = document.getElementById("np-pin-btn");
+    const npPlaylistBtn = document.getElementById("np-playlist-btn");
+    const seekBar = document.getElementById("seek-bar");
+    const timeCurrent = document.getElementById("time-current");
+    const timeTotal = document.getElementById("time-total");
+    const playPauseBtn = document.getElementById("play-pause-btn");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const likeBtn = document.getElementById("like-btn");
+    const dislikeBtn = document.getElementById("dislike-btn");
+
+    const waveToggleBtn = document.getElementById("wave-toggle-btn");
+    const waveModeBtns = Array.from(document.querySelectorAll("[data-wave-mode]"));
+    const waveVibeBtns = Array.from(document.querySelectorAll("[data-wave-vibe]"));
+
+    const muteBtn = document.getElementById("mute-btn");
+    const volumeSlider = document.getElementById("volume-slider");
+    const volumePct = document.getElementById("volume-pct");
+
+    const queueCount = document.getElementById("queue-count");
+    const repeatBtn = document.getElementById("repeat-btn");
+    const shuffleQueueBtn = document.getElementById("shuffle-queue-btn");
+    const clearQueueBtn = document.getElementById("clear-queue-btn");
+    const queueList = document.getElementById("queue-list");
+
+    const tabBtns = {
+      search: document.getElementById("tab-search-btn"),
+      likes: document.getElementById("tab-likes-btn"),
+      playlists: document.getElementById("tab-playlists-btn"),
+      history: document.getElementById("tab-history-btn"),
+      stats: document.getElementById("tab-stats-btn"),
+    };
+    const tabPanels = {
+      search: document.getElementById("panel-search"),
+      likes: document.getElementById("panel-likes"),
+      playlists: document.getElementById("panel-playlists"),
+      history: document.getElementById("panel-history"),
+      stats: document.getElementById("panel-stats"),
+    };
+
+    const localRescanBtn = document.getElementById("local-rescan-btn");
+    const localFilterBtn = document.getElementById("local-filter-btn");
+    const localCountEl = document.getElementById("local-count");
+    const searchForm = document.getElementById("search-form");
+    const searchInput = document.getElementById("search-input");
+    const searchResults = document.getElementById("search-results");
+    const likesCount = document.getElementById("likes-count");
+    const likesList = document.getElementById("likes-list");
+
+    const smartPlaylistsList = document.getElementById("smart-playlists-list");
+    const playlistsHomeView = document.getElementById("playlists-home-view");
+    const playlistCreateForm = document.getElementById("playlist-create-form");
+    const playlistNameInput = document.getElementById("playlist-name-input");
+    const playlistsList = document.getElementById("playlists-list");
+    const playlistDetailView = document.getElementById("playlist-detail-view");
+    const playlistBackBtn = document.getElementById("playlist-back-btn");
+    const playlistDetailTitle = document.getElementById("playlist-detail-title");
+    const playlistQueueBtn = document.getElementById("playlist-queue-btn");
+    const playlistShuffleBtn = document.getElementById("playlist-shuffle-btn");
+    const playlistPinAllBtn = document.getElementById("playlist-pin-all-btn");
+    const playlistTracksList = document.getElementById("playlist-tracks-list");
+
+    const historyRefreshBtn = document.getElementById("history-refresh-btn");
+    const historyList = document.getElementById("history-list");
+
+    const wrappedDaysBtns = Array.from(document.querySelectorAll("[data-wrapped-days]"));
+    const wrappedBody = document.getElementById("wrapped-body");
+
+    let ws = null;
+    let reconnectTimer = null;
+    let pendingBgSyncQueue = [];
+    let authRequired = false;
+    let authBlocked = false;
+    let currentRoomId = new URLSearchParams(location.search).get("room") || "main";
+    roomInput.value = currentRoomId;
+
+    const STORAGE_NAME_KEY = "squad_jam_name";
+    const STORAGE_VOL_KEY = "squad_jam_volume";
+    const STORAGE_MUTE_KEY = "squad_jam_muted";
+    const STORAGE_THEME_KEY = "squad_jam_theme";
+    const STORAGE_EQ_GAINS_KEY = "squad_jam_eq_gains";
+    const STORAGE_EQ_PRESET_KEY = "squad_jam_eq_preset";
+    const STORAGE_AUTOGAIN_KEY = "squad_jam_auto_gain";
+    const STORAGE_8D_KEY = "squad_jam_8d_audio";
+    const STORAGE_BASS_PUNCH_KEY = "squad_jam_bass_punch";
+    const STORAGE_SLOWED_ENABLED_KEY = "squad_jam_slowed_enabled";
+    const STORAGE_SLOWED_RATE_KEY = "squad_jam_slowed_rate";
+    const STORAGE_CROSSFADE_KEY = "squad_jam_crossfade_sec";
+
+    let userName = localStorage.getItem(STORAGE_NAME_KEY) || "";
+    nameInput.value = userName;
+
+    let roomState = null;
+    let loadedTrackId = null;
+    let isSeeking = false;
+    let pendingTargetTime = null;
+    let likedTracks = [];
+    let likedIdSet = new Set();
+    let pinnedIdSet = new Set();
+    let activeTab = "search";
+
+    let playlistsCache = [];
+    let smartPlaylistsCache = [];
+    let openedPlaylist = null;
+    let openedPlaylistTracks = [];
+    let openedIsSmart = false;
+    let pickerTrack = null;
+    let wrappedDays = 30;
+    let localTracksCache = [];
+    let localFilterActive = false;
+
+    // Lyrics & Stage Mode 2.0 state
+    let stageOpen = false;
+    let lyricsTrackId = null;
+    let parsedSyncedLyrics = [];
+    let activeLyricIdx = -1;
+    let stagePalette = [
+      [139, 92, 246],
+      [34, 211, 238],
+      [29, 185, 84],
+    ];
+    const stageParticles = Array.from({ length: 28 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 1.5 + Math.random() * 3.0,
+      vx: (Math.random() - 0.5) * 0.0004,
+      vy: -0.00025 - Math.random() * 0.0006,
+      alpha: 0.25 + Math.random() * 0.45,
+    }));
+
+    // Web Audio API (Visualizer + EQ + Bass Punch + Auto-Gain + 8D + Slowed/Reverb + Crossfade)
+    const EQ_FREQS = [60, 230, 910, 3600, 14000];
+    const EQ_LABELS = ["60Hz", "230Hz", "910Hz", "3.6kHz", "14kHz"];
+    const EQ_PRESETS = {
+      "Flat": [0, 0, 0, 0, 0],
+      "Bass Boost": [7, 4, 0, 1, 2],
+      "Vocal": [-3, -1, 4, 5, 2],
+      "Night / Chill": [3, 1, -1, -3, -5],
+      "Gaming": [-4, 1, 3, 2, -6],
+    };
+
+    let eqGains = loadSavedEqGains();
+    let eqPresetName = localStorage.getItem(STORAGE_EQ_PRESET_KEY) || "Flat";
+    let eqSliderRefs = [];
+    let eqDbRefs = [];
+    let eqPresetBtnRefs = {};
+
+    let autoGainEnabled = localStorage.getItem(STORAGE_AUTOGAIN_KEY) === "true";
+    let eightDEnabled = localStorage.getItem(STORAGE_8D_KEY) === "true";
+    let bassPunchDb = (() => {
+      const v = Number(localStorage.getItem(STORAGE_BASS_PUNCH_KEY) || "0");
+      return Number.isFinite(v) ? Math.min(12, Math.max(0, v)) : 0;
+    })();
+    let slowedEnabled = localStorage.getItem(STORAGE_SLOWED_ENABLED_KEY) === "true";
+    let slowedRate = (() => {
+      const val = Number(localStorage.getItem(STORAGE_SLOWED_RATE_KEY) || "0.85");
+      return Number.isFinite(val) ? Math.min(1.0, Math.max(0.75, val)) : 0.85;
+    })();
+    let crossfadeSec = (() => {
+      const val = Number(localStorage.getItem(STORAGE_CROSSFADE_KEY) || "0");
+      return [0, 3, 5].includes(val) ? val : 0;
+    })();
+    let fadeOutTriggeredForTrackId = null;
+    let fadeInPendingForTrackId = null;
+
+    let audioCtx = null;
+    let audioSource = null;
+    let eqFilters = [];
+    let bassPunchFilter = null;
+    let compressorNode = null;
+    let compBypassGain = null;
+    let compWetGain = null;
+    let dryGain = null;
+    let wetGain = null;
+    let convolver = null;
+    let pannerNode = null;
+    let masterFadeGain = null;
+    let analyser = null;
+    let freqData = null;
+    let audioEngineInitAttempted = false;
+    let audioEngineReady = false;
+    const VIZ_BARS = 32;
+    const vizSmoothBars = new Float32Array(VIZ_BARS);
+
+    // Sleep Timer state
+    let sleepMinutes = 0;
+    let sleepEndTime = 0;
+    let sleepIntervalId = null;
+    let savedUserVolumeBeforeSleep = 1.0;
+
+    // --- Theme ---
+
+    function applyTheme(theme) {
+      const t = ["glass", "oled", "cyber"].includes(theme) ? theme : "glass";
+      document.documentElement.setAttribute("data-theme", t);
+      themeSelect.value = t;
+      localStorage.setItem(STORAGE_THEME_KEY, t);
+    }
+
+    themeSelect.addEventListener("change", () => applyTheme(themeSelect.value));
+
+    // --- Desktop Mini-Mode & Discord Presence ---
+
+    window.setMiniMode = (enabled) => {
+      document.body.classList.toggle("mini-mode", Boolean(enabled));
+    };
+
+    function checkDesktopBridge() {
+      if (window.pywebview && window.pywebview.api) {
+        miniModeBtn.style.display = "inline-flex";
+      }
+    }
+
+    window.addEventListener("pywebviewready", checkDesktopBridge);
+    miniModeBtn.addEventListener("click", () => {
+      window.pywebview?.api?.toggle_mini_mode?.();
+    });
+    miniExpandBtn.addEventListener("click", () => {
+      window.pywebview?.api?.toggle_mini_mode?.();
+    });
+    miniPlayBtn.addEventListener("click", () => togglePlayPause());
+    miniNextBtn.addEventListener("click", () => sendWs({ action: "next" }));
+
+    function notifyDesktopPresence(track, isPlaying) {
+      try {
+        if (!window.pywebview?.api?.update_presence) return;
+        if (!track) {
+          window.pywebview.api.update_presence("", "", false, 0);
+          return;
+        }
+        const dur = Number.isFinite(audio.duration) ? audio.duration : (track.duration || 0);
+        const rem = Math.max(0, dur - (audio.currentTime || 0));
+        window.pywebview.api.update_presence(track.title || "", track.artist || "", Boolean(isPlaying), rem);
+      } catch (_) {}
+    }
+
+    // --- EQ & Web Audio FX ---
+
+    function loadSavedEqGains() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_EQ_GAINS_KEY) || "null");
+        if (Array.isArray(raw) && raw.length === 5) {
+          return raw.map((n) => Math.max(-12, Math.min(12, Number(n) || 0)));
+        }
+      } catch (_) {}
+      return [0, 0, 0, 0, 0];
+    }
+
+    function buildEqUi() {
+      eqPresetsEl.innerHTML = "";
+      Object.keys(EQ_PRESETS).forEach((name) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-sm";
+        btn.textContent = name;
+        btn.addEventListener("click", () => applyEqPreset(name));
+        eqPresetsEl.appendChild(btn);
+        eqPresetBtnRefs[name] = btn;
+      });
+
+      eqBandsEl.innerHTML = "";
+      eqSliderRefs = [];
+      eqDbRefs = [];
+      EQ_LABELS.forEach((label, idx) => {
+        const band = document.createElement("div");
+        band.className = "eq-band";
+        band.innerHTML = `
+          <span class="eq-band-db">0dB</span>
+          <input class="eq-band-slider" type="range" min="-12" max="12" step="0.5" value="${eqGains[idx]}" aria-label="${label}" />
+          <span class="eq-band-freq">${label}</span>
+        `;
+        const dbSpan = band.querySelector(".eq-band-db");
+        const slider = band.querySelector(".eq-band-slider");
+        slider.addEventListener("input", () => {
+          eqGains[idx] = Number(slider.value);
+          eqPresetName = "Custom";
+          syncEqNodesAndUi();
+        });
+        eqBandsEl.appendChild(band);
+        eqSliderRefs.push(slider);
+        eqDbRefs.push(dbSpan);
+      });
+
+      syncEqNodesAndUi();
+
+      if (isIOS) {
+        iosAudioNote?.classList.add("visible");
+        eqPanel?.classList.add("ios-fx-disabled");
+        [
+          autoGainToggleBtn,
+          eightDToggleBtn,
+          bassPunchSlider,
+          slowedToggleBtn,
+          slowedRateSlider,
+          ...crossfadeBtns,
+          ...eqSliderRefs,
+          ...Object.values(eqPresetBtnRefs),
+        ].forEach((el) => {
+          if (el) el.disabled = true;
+        });
+      }
+    }
+
+    function applyEqPreset(name) {
+      const preset = EQ_PRESETS[name];
+      if (!preset) return;
+      eqGains = [...preset];
+      eqPresetName = name;
+      syncEqNodesAndUi();
+    }
+
+    function syncEqNodesAndUi() {
+      localStorage.setItem(STORAGE_EQ_GAINS_KEY, JSON.stringify(eqGains));
+      localStorage.setItem(STORAGE_EQ_PRESET_KEY, eqPresetName);
+      eqActivePresetEl.textContent = eqPresetName;
+
+      eqGains.forEach((gain, idx) => {
+        if (eqSliderRefs[idx]) eqSliderRefs[idx].value = String(gain);
+        if (eqDbRefs[idx]) eqDbRefs[idx].textContent = `${gain > 0 ? "+" : ""}${gain}dB`;
+        if (eqFilters[idx] && audioCtx) {
+          eqFilters[idx].gain.setValueAtTime(gain, audioCtx.currentTime);
+        }
+      });
+
+      Object.entries(eqPresetBtnRefs).forEach(([name, btn]) => {
+        btn.classList.toggle("btn-accent-active", name === eqPresetName);
+      });
+    }
+
+    function createReverbImpulseBuffer(ctx, durationSec = 2.5, decay = 2.6) {
+      const sampleRate = ctx.sampleRate;
+      const length = Math.floor(sampleRate * durationSec);
+      const buffer = ctx.createBuffer(2, length, sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buffer.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+          const env = Math.pow(1 - i / length, decay);
+          data[i] = (Math.random() * 2 - 1) * env;
+        }
+      }
+      return buffer;
+    }
+
+    function resetMasterFadeGainImmediate() {
+      if (audioCtx && masterFadeGain) {
+        const now = audioCtx.currentTime;
+        masterFadeGain.gain.cancelScheduledValues(now);
+        masterFadeGain.gain.setValueAtTime(1.0, now);
+      }
+    }
+
+    function applyAudioMagicStates() {
+      autoGainToggleBtn.classList.toggle("btn-accent-active", !isIOS && autoGainEnabled);
+      eightDToggleBtn.classList.toggle("btn-accent-active", !isIOS && eightDEnabled);
+      bassPunchSlider.value = String(bassPunchDb);
+      bassPunchLabel.textContent = `+${bassPunchDb}dB`;
+
+      slowedToggleBtn.classList.toggle("active", !isIOS && slowedEnabled);
+      slowedRateSlider.value = String(slowedRate);
+      slowedRateLabel.textContent = `${slowedRate.toFixed(2)}x`;
+
+      if (isIOS) {
+        if ("preservesPitch" in audio) audio.preservesPitch = true;
+        if ("webkitPreservesPitch" in audio) audio.webkitPreservesPitch = true;
+        if ("mozPreservesPitch" in audio) audio.mozPreservesPitch = true;
+        audio.playbackRate = 1.0;
+        return;
+      }
+
+      localStorage.setItem(STORAGE_AUTOGAIN_KEY, String(autoGainEnabled));
+      localStorage.setItem(STORAGE_8D_KEY, String(eightDEnabled));
+      localStorage.setItem(STORAGE_BASS_PUNCH_KEY, String(bassPunchDb));
+      localStorage.setItem(STORAGE_SLOWED_ENABLED_KEY, String(slowedEnabled));
+      localStorage.setItem(STORAGE_SLOWED_RATE_KEY, String(slowedRate));
+
+      const preserve = !slowedEnabled;
+      if ("preservesPitch" in audio) audio.preservesPitch = preserve;
+      if ("webkitPreservesPitch" in audio) audio.webkitPreservesPitch = preserve;
+      if ("mozPreservesPitch" in audio) audio.mozPreservesPitch = preserve;
+      audio.playbackRate = slowedEnabled ? slowedRate : 1.0;
+
+      if (audioCtx) {
+        const now = audioCtx.currentTime;
+        if (bassPunchFilter) {
+          bassPunchFilter.gain.setTargetAtTime(bassPunchDb, now, 0.04);
+        }
+        if (compBypassGain && compWetGain) {
+          compBypassGain.gain.setTargetAtTime(autoGainEnabled ? 0.0 : 1.0, now, 0.05);
+          compWetGain.gain.setTargetAtTime(autoGainEnabled ? 1.0 : 0.0, now, 0.05);
+        }
+        if (dryGain && wetGain) {
+          const targetDry = slowedEnabled ? 0.82 : (eightDEnabled ? 0.90 : 1.0);
+          const targetWet = Math.max(slowedEnabled ? 0.38 : 0.0, eightDEnabled ? 0.22 : 0.0);
+          dryGain.gain.setTargetAtTime(targetDry, now, 0.08);
+          wetGain.gain.setTargetAtTime(targetWet, now, 0.08);
+        }
+        if (!eightDEnabled && pannerNode) {
+          pannerNode.pan.setTargetAtTime(0.0, now, 0.06);
+        }
+      }
+    }
+
+    function applyCrossfadeUi() {
+      localStorage.setItem(STORAGE_CROSSFADE_KEY, String(crossfadeSec));
+      crossfadeBtns.forEach((btn) => {
+        btn.classList.toggle("btn-accent-active", Number(btn.getAttribute("data-crossfade")) === crossfadeSec);
+      });
+      if (crossfadeSec === 0) {
+        fadeOutTriggeredForTrackId = null;
+        fadeInPendingForTrackId = null;
+        resetMasterFadeGainImmediate();
+      }
+    }
+
+    autoGainToggleBtn.addEventListener("click", () => {
+      autoGainEnabled = !autoGainEnabled;
+      ensureAudioContextReady();
+      applyAudioMagicStates();
+    });
+
+    eightDToggleBtn.addEventListener("click", () => {
+      eightDEnabled = !eightDEnabled;
+      ensureAudioContextReady();
+      applyAudioMagicStates();
+    });
+
+    bassPunchSlider.addEventListener("input", () => {
+      bassPunchDb = Number(bassPunchSlider.value);
+      ensureAudioContextReady();
+      applyAudioMagicStates();
+    });
+
+    slowedToggleBtn.addEventListener("click", () => {
+      slowedEnabled = !slowedEnabled;
+      ensureAudioContextReady();
+      applyAudioMagicStates();
+    });
+
+    slowedRateSlider.addEventListener("input", () => {
+      slowedRate = Number(slowedRateSlider.value);
+      if (!slowedEnabled) slowedEnabled = true;
+      ensureAudioContextReady();
+      applyAudioMagicStates();
+    });
+
+    crossfadeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        crossfadeSec = Number(btn.getAttribute("data-crossfade")) || 0;
+        applyCrossfadeUi();
+      });
+    });
+
+    function ensureAudioContextReady() {
+      // On iOS Safari, bypass Web Audio API so native <audio> continues playing when screen locks
+      if (isIOS) {
+        audioEngineReady = false;
+        return;
+      }
+      try {
+        if (!audioEngineInitAttempted) {
+          audioEngineInitAttempted = true;
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+          audioSource = audioCtx.createMediaElementSource(audio);
+
+          eqFilters = EQ_FREQS.map((freq, idx) => {
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = idx === 0 ? "lowshelf" : idx === EQ_FREQS.length - 1 ? "highshelf" : "peaking";
+            filter.frequency.value = freq;
+            filter.Q.value = 1.0;
+            filter.gain.value = eqGains[idx] || 0;
+            return filter;
+          });
+
+          bassPunchFilter = audioCtx.createBiquadFilter();
+          bassPunchFilter.type = "lowshelf";
+          bassPunchFilter.frequency.value = 80;
+          bassPunchFilter.gain.value = bassPunchDb;
+
+          compressorNode = audioCtx.createDynamicsCompressor();
+          compressorNode.threshold.value = -18;
+          compressorNode.knee.value = 24;
+          compressorNode.ratio.value = 4;
+          compressorNode.attack.value = 0.01;
+          compressorNode.release.value = 0.25;
+
+          compBypassGain = audioCtx.createGain();
+          compBypassGain.gain.value = autoGainEnabled ? 0.0 : 1.0;
+          compWetGain = audioCtx.createGain();
+          compWetGain.gain.value = autoGainEnabled ? 1.0 : 0.0;
+
+          const postCompSum = audioCtx.createGain();
+          postCompSum.gain.value = 1.0;
+
+          dryGain = audioCtx.createGain();
+          dryGain.gain.value = slowedEnabled ? 0.82 : (eightDEnabled ? 0.90 : 1.0);
+
+          wetGain = audioCtx.createGain();
+          wetGain.gain.value = Math.max(slowedEnabled ? 0.38 : 0.0, eightDEnabled ? 0.22 : 0.0);
+
+          convolver = audioCtx.createConvolver();
+          convolver.buffer = createReverbImpulseBuffer(audioCtx, 2.5, 2.6);
+
+          pannerNode = audioCtx.createStereoPanner();
+          pannerNode.pan.value = 0.0;
+
+          masterFadeGain = audioCtx.createGain();
+          masterFadeGain.gain.value = 1.0;
+
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 128;
+          analyser.smoothingTimeConstant = 0.82;
+          freqData = new Uint8Array(analyser.frequencyBinCount);
+
+          let node = audioSource;
+          eqFilters.forEach((f) => {
+            node.connect(f);
+            node = f;
+          });
+          node.connect(bassPunchFilter);
+
+          // Auto-Gain bypass/active split
+          bassPunchFilter.connect(compBypassGain);
+          compBypassGain.connect(postCompSum);
+          bassPunchFilter.connect(compressorNode);
+          compressorNode.connect(compWetGain);
+          compWetGain.connect(postCompSum);
+
+          // Dry + Reverb split -> 8D StereoPanner -> Master Crossfade -> Analyser -> Output
+          postCompSum.connect(dryGain);
+          postCompSum.connect(convolver);
+          convolver.connect(wetGain);
+
+          dryGain.connect(pannerNode);
+          wetGain.connect(pannerNode);
+          pannerNode.connect(masterFadeGain);
+          masterFadeGain.connect(analyser);
+          analyser.connect(audioCtx.destination);
+          audioEngineReady = true;
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch (_) {
+        audioEngineReady = false;
+      }
+    }
+
+    function renderVisualizerCanvas(canvas, barHeights) {
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.floor(rect.width * dpr);
+      const targetH = Math.floor(rect.height * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      ctx.clearRect(0, 0, targetW, targetH);
+      const count = barHeights.length;
+      const gap = Math.max(2 * dpr, targetW * 0.008);
+      const barW = Math.max(2 * dpr, (targetW - gap * (count - 1)) / count);
+
+      const grad = ctx.createLinearGradient(0, targetH, 0, 0);
+      grad.addColorStop(0, "#1db954");
+      grad.addColorStop(0.55, "#22d3ee");
+      grad.addColorStop(1, "#a78bfa");
+      ctx.fillStyle = grad;
+
+      for (let i = 0; i < count; i++) {
+        const amp = Math.max(0.05, Math.min(1, barHeights[i]));
+        const barH = amp * (targetH * 0.92);
+        const x = i * (barW + gap);
+        const y = targetH - barH;
+        const r = Math.min(barW / 2, barH / 2, 4 * dpr);
+        ctx.beginPath();
+        if (typeof ctx.roundRect === "function") {
+          ctx.roundRect(x, y, barW, barH, r);
+        } else {
+          ctx.rect(x, y, barW, barH);
+        }
+        ctx.fill();
+      }
+    }
+
+    function sampleCoverPalette(imgEl) {
+      try {
+        const c = document.createElement("canvas");
+        c.width = 16;
+        c.height = 16;
+        const cx = c.getContext("2d");
+        cx.drawImage(imgEl, 0, 0, 16, 16);
+        const pts = [
+          cx.getImageData(3, 3, 1, 1).data,
+          cx.getImageData(12, 5, 1, 1).data,
+          cx.getImageData(8, 12, 1, 1).data,
+        ];
+        const valid = pts.map((p) => {
+          const boost = (p[0] + p[1] + p[2]) < 120 ? 1.7 : 1.1;
+          return [
+            Math.min(255, Math.round(p[0] * boost + 20)),
+            Math.min(255, Math.round(p[1] * boost + 20)),
+            Math.min(255, Math.round(p[2] * boost + 30)),
+          ];
+        });
+        stagePalette = valid;
+      } catch (_) {
+        stagePalette = [
+          [139, 92, 246],
+          [34, 211, 238],
+          [29, 185, 84],
+        ];
+      }
+    }
+
+    function renderStageReactiveBg(bassEnergy, tSec) {
+      const canvas = stageReactiveCanvas;
+      if (!canvas) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (w <= 0 || h <= 0) return;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, w, h);
+
+      const pulse = 1.0 + bassEnergy * 0.42;
+      const orbConfigs = [
+        { x: 0.25 + Math.sin(tSec * 0.35) * 0.14, y: 0.28 + Math.cos(tSec * 0.28) * 0.12, r: 0.42 * pulse, col: stagePalette[0] },
+        { x: 0.72 + Math.cos(tSec * 0.31) * 0.14, y: 0.35 + Math.sin(tSec * 0.26) * 0.14, r: 0.40 * pulse, col: stagePalette[1] },
+        { x: 0.48 + Math.sin(tSec * 0.23) * 0.18, y: 0.74 + Math.cos(tSec * 0.33) * 0.12, r: 0.44 * pulse, col: stagePalette[2] },
+      ];
+
+      ctx.globalCompositeOperation = "screen";
+      orbConfigs.forEach((orb) => {
+        const cx = orb.x * w;
+        const cy = orb.y * h;
+        const rad = Math.max(w, h) * orb.r;
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+        const alpha = Math.min(0.46, 0.2 + bassEnergy * 0.22);
+        g.addColorStop(0, `rgba(${orb.col[0]}, ${orb.col[1]}, ${orb.col[2]}, ${alpha})`);
+        g.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.globalCompositeOperation = "lighter";
+      const speedMult = 1 + bassEnergy * 3.5;
+      stageParticles.forEach((p) => {
+        p.x = (p.x + p.vx * speedMult + 1) % 1;
+        p.y = (p.y + p.vy * speedMult + 1) % 1;
+        const pr = p.r * (1 + bassEnergy * 1.1);
+        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.85, p.alpha + bassEnergy * 0.35)})`;
+        ctx.beginPath();
+        ctx.arc(p.x * w, p.y * h, pr, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function startVisualizerLoop() {
+      function tick(tsMs) {
+        const tSec = tsMs / 1000;
+        const isPlaying = !audio.paused && !audio.ended;
+        let bassEnergy = 0;
+
+        if (isPlaying && audioEngineReady && analyser && freqData) {
+          analyser.getByteFrequencyData(freqData);
+          const step = Math.max(1, Math.floor((freqData.length * 0.72) / VIZ_BARS));
+          for (let i = 0; i < VIZ_BARS; i++) {
+            const raw = (freqData[Math.min(freqData.length - 1, i * step)] || 0) / 255;
+            vizSmoothBars[i] = vizSmoothBars[i] * 0.65 + raw * 0.35;
+          }
+          let bassSum = 0;
+          for (let b = 0; b < 5 && b < freqData.length; b++) {
+            bassSum += freqData[b];
+          }
+          bassEnergy = (bassSum / (5 * 255));
+        } else if (isPlaying && isIOS) {
+          const pulseBase = 0.42 + 0.24 * Math.sin(tSec * 2.8) + 0.14 * Math.cos(tSec * 5.0);
+          for (let i = 0; i < VIZ_BARS; i++) {
+            const wave = 0.30 + 0.25 * Math.sin(tSec * 4.1 + i * 0.44) + 0.15 * Math.cos(tSec * 2.5 - i * 0.27);
+            const target = Math.max(0.08, Math.min(0.95, wave * (0.75 + pulseBase * 0.45)));
+            vizSmoothBars[i] = vizSmoothBars[i] * 0.72 + target * 0.28;
+          }
+          bassEnergy = Math.max(0.08, Math.min(0.75, 0.26 + 0.22 * Math.sin(tSec * 3.1) + 0.12 * Math.sin(tSec * 6.2)));
+        } else {
+          for (let i = 0; i < VIZ_BARS; i++) {
+            vizSmoothBars[i] = vizSmoothBars[i] * 0.88 + 0.03 * 0.12;
+          }
+        }
+
+        // 8D Audio smooth sinusoidal panning (~8s period)
+        if (eightDEnabled && isPlaying && audioEngineReady && audioCtx && pannerNode) {
+          const panVal = 0.85 * Math.sin(tSec * ((Math.PI * 2) / 8.0));
+          pannerNode.pan.setValueAtTime(panVal, audioCtx.currentTime);
+        }
+
+        if (!document.body.classList.contains("mini-mode")) {
+          renderVisualizerCanvas(miniVisualizerCanvas, vizSmoothBars);
+          if (stageOpen) {
+            renderVisualizerCanvas(stageVisualizerCanvas, vizSmoothBars);
+            renderStageReactiveBg(bassEnergy, tSec);
+            syncLyricsCursor(audio.currentTime || 0);
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    eqToggleBtn.addEventListener("click", () => {
+      eqPanel.classList.toggle("visible");
+      eqToggleBtn.classList.toggle("btn-accent-active", eqPanel.classList.contains("visible"));
+    });
+
+    // --- Sleep Timer ---
+
+    function updateSleepTimerUi() {
+      sleepBtns.forEach((btn) => {
+        btn.classList.toggle("btn-accent-active", Number(btn.getAttribute("data-sleep")) === sleepMinutes);
+      });
+      if (sleepMinutes <= 0 || !sleepEndTime) {
+        sleepTimerStatus.textContent = "⏱️ Таймер сна: Выкл";
+        return;
+      }
+      const remSec = Math.max(0, Math.ceil((sleepEndTime - Date.now()) / 1000));
+      sleepTimerStatus.textContent = `⏱️ Сон через: ${formatTime(remSec)}`;
+    }
+
+    function setSleepTimer(minutes) {
+      if (sleepIntervalId) {
+        clearInterval(sleepIntervalId);
+        sleepIntervalId = null;
+      }
+      sleepMinutes = Number(minutes) || 0;
+      if (sleepMinutes <= 0) {
+        sleepEndTime = 0;
+        audio.volume = Number(volumeSlider.value) / 100;
+        updateSleepTimerUi();
+        return;
+      }
+
+      savedUserVolumeBeforeSleep = Number(volumeSlider.value) / 100;
+      sleepEndTime = Date.now() + sleepMinutes * 60 * 1000;
+      updateSleepTimerUi();
+
+      sleepIntervalId = setInterval(() => {
+        const remMs = sleepEndTime - Date.now();
+        const remSec = remMs / 1000;
+        if (remSec <= 10 && remSec > 0) {
+          const factor = Math.max(0.02, remSec / 10);
+          audio.volume = Math.max(0, Math.min(1, savedUserVolumeBeforeSleep * factor));
+        }
+        if (remMs <= 0) {
+          clearInterval(sleepIntervalId);
+          sleepIntervalId = null;
+          sleepMinutes = 0;
+          sleepEndTime = 0;
+          if (roomState?.is_playing) {
+            sendWs({ action: "pause" });
+          } else {
+            audio.pause();
+          }
+          // Restore saved volume for next session
+          audio.volume = savedUserVolumeBeforeSleep;
+        }
+        updateSleepTimerUi();
+      }, 500);
+    }
+
+    sleepBtns.forEach((btn) => {
+      btn.addEventListener("click", () => setSleepTimer(Number(btn.getAttribute("data-sleep"))));
+    });
+
+    // --- Floating Reactions ---
+
+    function spawnFloatingReaction(emoji, sender) {
+      const el = document.createElement("div");
+      el.className = "floating-reaction";
+      const leftPct = 12 + Math.random() * 72;
+      const driftPx = Math.round((Math.random() - 0.5) * 90);
+      el.style.left = `${leftPct}%`;
+      el.style.setProperty("--drift", `${driftPx}px`);
+      el.innerHTML = `
+        <div class="floating-reaction-emoji">${escapeHtml(emoji)}</div>
+        <div class="floating-reaction-sender">${escapeHtml(sender || "Гость")}</div>
+      `;
+      el.addEventListener("animationend", () => el.remove());
+      reactionsLayer.appendChild(el);
+    }
+
+    document.querySelectorAll("[data-reaction-bar] .reaction-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const emoji = btn.getAttribute("data-emoji");
+        if (emoji) {
+          sendWs({ type: "reaction", emoji });
+        }
+      });
+    });
+
+    // --- Stage Mode, Synced Lyrics & Poster Generator ---
+
+    function parseLrc(lrcText) {
+      if (!lrcText) return [];
+      const lines = [];
+      const timeTagRe = /\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+      for (const rawLine of lrcText.split(/\r?\n/)) {
+        const matches = Array.from(rawLine.matchAll(timeTagRe));
+        if (!matches.length) continue;
+        const text = rawLine.replace(timeTagRe, "").trim();
+        for (const m of matches) {
+          const mins = Number(m[1]);
+          const secs = Number(m[2]);
+          const fracStr = m[3] || "0";
+          const frac = Number(fracStr) / Math.pow(10, fracStr.length);
+          const time = mins * 60 + secs + frac;
+          if (Number.isFinite(time)) {
+            lines.push({ time, text: text || "♪" });
+          }
+        }
+      }
+      lines.sort((a, b) => a.time - b.time);
+      return lines;
+    }
+
+    async function loadLyricsForTrack(track) {
+      if (!track || !track.id) {
+        lyricsTrackId = null;
+        parsedSyncedLyrics = [];
+        activeLyricIdx = -1;
+        stageLyricsStatus.textContent = "";
+        stageLyricsBody.innerHTML = '<div class="lyrics-empty">Выберите трек для отображения текста</div>';
+        return;
+      }
+      if (lyricsTrackId === track.id) return;
+      lyricsTrackId = track.id;
+      parsedSyncedLyrics = [];
+      activeLyricIdx = -1;
+      stageLyricsStatus.textContent = "Поиск текста...";
+      stageLyricsBody.innerHTML = '<div class="lyrics-empty">Ищем текст песни...</div>';
+
+      try {
+        const params = new URLSearchParams({
+          artist: track.artist || "",
+          title: track.title || "",
+          duration: String(track.duration || 0),
+        });
+        const res = await apiFetch(`/api/lyrics/${encodeURIComponent(track.id)}?${params.toString()}`);
+        const data = await res.json();
+        if (lyricsTrackId !== track.id) return;
+
+        if (data.synced_lyrics) {
+          parsedSyncedLyrics = parseLrc(data.synced_lyrics);
+        }
+
+        if (parsedSyncedLyrics.length) {
+          stageLyricsStatus.textContent = "Синхронизирован";
+          stageLyricsBody.innerHTML = "";
+          parsedSyncedLyrics.forEach((line, idx) => {
+            const div = document.createElement("div");
+            div.className = "lyric-line";
+            div.textContent = line.text;
+            div.dataset.idx = String(idx);
+            div.addEventListener("click", () => {
+              sendWs({ action: "seek", position: line.time });
+            });
+            stageLyricsBody.appendChild(div);
+          });
+          syncLyricsCursor(audio.currentTime || 0, true);
+        } else if (data.plain_lyrics) {
+          stageLyricsStatus.textContent = "Обычный текст";
+          stageLyricsBody.innerHTML = `<div class="plain-lyrics">${escapeHtml(data.plain_lyrics)}</div>`;
+        } else {
+          stageLyricsStatus.textContent = "";
+          stageLyricsBody.innerHTML = `
+            <div class="lyrics-empty">
+              <div style="font-size:2.2rem;">🎧</div>
+              <div>Текст песни не найден</div>
+              <div style="font-size:0.85rem;opacity:0.7;">Наслаждайтесь визуализатором и вайбом</div>
+            </div>
+          `;
+        }
+      } catch (_) {
+        if (lyricsTrackId === track.id) {
+          stageLyricsStatus.textContent = "";
+          stageLyricsBody.innerHTML = '<div class="lyrics-empty">Не удалось загрузить текст</div>';
+        }
+      }
+    }
+
+    function syncLyricsCursor(currentTime, forceScroll = false) {
+      if (!parsedSyncedLyrics.length) return;
+      let idx = -1;
+      for (let i = 0; i < parsedSyncedLyrics.length; i++) {
+        if (parsedSyncedLyrics[i].time <= currentTime + 0.15) {
+          idx = i;
+        } else {
+          break;
+        }
+      }
+      if (idx === activeLyricIdx && !forceScroll) return;
+      activeLyricIdx = idx;
+
+      const children = stageLyricsBody.children;
+      for (let i = 0; i < children.length; i++) {
+        const isAct = i === idx;
+        children[i].classList.toggle("active", isAct);
+        if (isAct && stageOpen) {
+          children[i].scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+    }
+
+    function wrapPosterText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
+      const words = String(text || "").split(/\s+/);
+      let line = "";
+      const lines = [];
+      for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      lines.slice(0, maxLines).forEach((ln, idx) => {
+        ctx.fillText(ln, x, y + idx * lineHeight);
+      });
+    }
+
+    async function loadExportableImage(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => {
+          const fallback = new Image();
+          fallback.onload = () => resolve(fallback);
+          fallback.onerror = () => resolve(null);
+          fallback.src = "/icon.svg";
+        };
+        img.src = src || "/icon.svg";
+      });
+    }
+
+    async function generateTrackPoster() {
+      const track = roomState?.current_track;
+      if (!track) return;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1920;
+      const ctx = canvas.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
+      grad.addColorStop(0, `rgb(${stagePalette[0].join(",")})`);
+      grad.addColorStop(0.5, "#111625");
+      grad.addColorStop(1, `rgb(${stagePalette[2].join(",")})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      // Dark vignette overlay
+      ctx.fillStyle = "rgba(8, 10, 16, 0.56)";
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      // Card container
+      ctx.fillStyle = "rgba(20, 24, 34, 0.72)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(90, 220, 900, 1440, 48);
+      ctx.fill();
+      ctx.stroke();
+
+      const coverUrl = track.thumbnail || track.cover || "/icon.svg";
+      let img = await loadExportableImage(coverUrl);
+
+      const drawPosterBody = (artImg) => {
+        if (artImg) {
+          ctx.save();
+          ctx.shadowColor = "rgba(0,0,0,0.6)";
+          ctx.shadowBlur = 45;
+          ctx.beginPath();
+          ctx.roundRect(190, 310, 700, 700, 36);
+          ctx.clip();
+          ctx.drawImage(artImg, 190, 310, 700, 700);
+          ctx.restore();
+        }
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 54px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        wrapPosterText(ctx, track.title || "", 540, 1110, 780, 66, 2);
+
+        ctx.fillStyle = "rgba(255,255,255,0.72)";
+        ctx.font = "600 38px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        wrapPosterText(ctx, track.artist || "", 540, 1235, 780, 48, 1);
+
+        const lyricQuote =
+          activeLyricIdx >= 0 && parsedSyncedLyrics[activeLyricIdx]
+            ? `«${parsedSyncedLyrics[activeLyricIdx].text}»`
+            : "";
+        if (lyricQuote) {
+          ctx.fillStyle = "#a7f3d0";
+          ctx.font = "700 40px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+          wrapPosterText(ctx, lyricQuote, 540, 1360, 760, 54, 3);
+        }
+
+        // Badge
+        ctx.fillStyle = "rgba(29, 185, 84, 0.2)";
+        ctx.beginPath();
+        ctx.roundRect(350, 1550, 380, 64, 32);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 28px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText("🎵 Squad Jam Player", 540, 1592);
+      };
+
+      drawPosterBody(img);
+
+      try {
+        const dataUrl = canvas.toDataURL("image/png");
+        triggerPosterDownload(dataUrl, track);
+      } catch (_) {
+        // Fallback if remote thumbnail tainted canvas
+        const safeImg = await loadExportableImage("/icon.svg");
+        ctx.clearRect(0, 0, 1080, 1920);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1080, 1920);
+        ctx.fillStyle = "rgba(8, 10, 16, 0.56)";
+        ctx.fillRect(0, 0, 1080, 1920);
+        ctx.fillStyle = "rgba(20, 24, 34, 0.72)";
+        ctx.beginPath();
+        ctx.roundRect(90, 220, 900, 1440, 48);
+        ctx.fill();
+        drawPosterBody(safeImg);
+        triggerPosterDownload(canvas.toDataURL("image/png"), track);
+      }
+    }
+
+    function triggerPosterDownload(dataUrl, track) {
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      const cleanName = `${track.artist || "Track"} - ${track.title || "Poster"}`.replace(/[/\\:*?"<>|]/g, " ");
+      a.download = `${cleanName} poster.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    stagePosterBtn.addEventListener("click", generateTrackPoster);
+
+    let stageDismissTimer = null;
+
+    function resetStageVisualState() {
+      if (stageDismissTimer) {
+        clearTimeout(stageDismissTimer);
+        stageDismissTimer = null;
+      }
+      stageOverlay.classList.remove("is-dragging");
+      stageOverlay.style.transform = "";
+      stageOverlay.style.opacity = "";
+      stageCover.classList.remove("is-swiping");
+      stageCover.style.transform = "";
+      stageCover.style.opacity = "";
+    }
+
+    function openStageMode() {
+      resetStageVisualState();
+      stageOpen = true;
+      document.body.classList.add("stage-open");
+      stageOverlay.classList.add("visible");
+      if (roomState?.current_track) {
+        loadLyricsForTrack(roomState.current_track);
+      }
+    }
+
+    function closeStageMode() {
+      resetStageVisualState();
+      stageOpen = false;
+      document.body.classList.remove("stage-open");
+      stageOverlay.classList.remove("visible");
+    }
+
+    function dismissStageWithAnimation() {
+      if (!stageOpen) return;
+      stageOverlay.classList.remove("is-dragging");
+      stageOverlay.style.transform = "translateY(100%)";
+      stageOverlay.style.opacity = "0";
+      stageDismissTimer = setTimeout(() => {
+        closeStageMode();
+      }, 220);
+    }
+
+    (() => {
+      let touchActive = false;
+      let startX = 0;
+      let startY = 0;
+      let lastDx = 0;
+      let lastDy = 0;
+      let axis = null;
+      let allowTrackSwipe = false;
+
+      stageOverlay.addEventListener("touchstart", (e) => {
+        if (!stageOpen || e.touches.length !== 1) return;
+        const target = e.target;
+        if (target.closest("#stage-lyrics-body, .stage-lyrics-col, input, button, select, textarea, .reaction-bar")) {
+          touchActive = false;
+          return;
+        }
+        const t = e.touches[0];
+        touchActive = true;
+        startX = t.clientX;
+        startY = t.clientY;
+        lastDx = 0;
+        lastDy = 0;
+        axis = null;
+        allowTrackSwipe = Boolean(target.closest("#stage-cover, .stage-meta, .stage-player-col"));
+      }, { passive: true });
+
+      stageOverlay.addEventListener("touchmove", (e) => {
+        if (!touchActive || !stageOpen || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - startX;
+        const dy = t.clientY - startY;
+        lastDx = dx;
+        lastDy = dy;
+
+        if (!axis) {
+          if (allowTrackSwipe && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            axis = "x";
+            stageCover.classList.add("is-swiping");
+          } else if (stageOverlay.scrollTop <= 4 && dy > 12 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+            axis = "y";
+            stageOverlay.classList.add("is-dragging");
+          }
+        }
+
+        if (axis === "x") {
+          if (e.cancelable) e.preventDefault();
+          const clampedX = Math.max(-180, Math.min(180, dx * 0.85));
+          const fade = Math.max(0.35, 1 - Math.abs(dx) / 260);
+          stageCover.style.transform = `translateX(${clampedX}px)`;
+          stageCover.style.opacity = String(fade);
+        } else if (axis === "y") {
+          if (e.cancelable) e.preventDefault();
+          const dragY = Math.max(0, dy);
+          const fade = Math.max(0.4, 1 - dragY / 520);
+          stageOverlay.style.transform = `translateY(${dragY}px)`;
+          stageOverlay.style.opacity = String(fade);
+        }
+      }, { passive: false });
+
+      function finishStageTouch() {
+        if (!touchActive) return;
+        touchActive = false;
+        const activeAxis = axis;
+        const dx = lastDx;
+        const dy = lastDy;
+        axis = null;
+
+        stageCover.classList.remove("is-swiping");
+        stageOverlay.classList.remove("is-dragging");
+
+        if (activeAxis === "x") {
+          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            const goingNext = dx < 0;
+            stageCover.style.transform = `translateX(${goingNext ? -96 : 96}px)`;
+            stageCover.style.opacity = "0";
+            if (goingNext) {
+              triggerNextTrack();
+            } else {
+              triggerPrevTrack();
+            }
+            setTimeout(() => {
+              stageCover.classList.add("is-swiping");
+              stageCover.style.transform = `translateX(${goingNext ? 26 : -26}px)`;
+              stageCover.style.opacity = "0";
+              requestAnimationFrame(() => {
+                stageCover.classList.remove("is-swiping");
+                stageCover.style.transform = "";
+                stageCover.style.opacity = "";
+              });
+            }, 170);
+          } else {
+            stageCover.style.transform = "";
+            stageCover.style.opacity = "";
+          }
+        } else if (activeAxis === "y") {
+          if (dy > 90) {
+            dismissStageWithAnimation();
+          } else {
+            stageOverlay.style.transform = "";
+            stageOverlay.style.opacity = "";
+          }
+        }
+      }
+
+      stageOverlay.addEventListener("touchend", finishStageTouch, { passive: true });
+      stageOverlay.addEventListener("touchcancel", finishStageTouch, { passive: true });
+    })();
+
+    stageOpenBtn.addEventListener("click", openStageMode);
+    npCover.addEventListener("click", openStageMode);
+    stageCloseBtn.addEventListener("click", closeStageMode);
+
+    // --- Core helpers ---
+
+    function getActiveUserName() {
+      return nameInput.value.trim() || "Гость";
+    }
+
+    function initVolume() {
+      const savedVol = localStorage.getItem(STORAGE_VOL_KEY);
+      const savedMute = localStorage.getItem(STORAGE_MUTE_KEY) === "true";
+      const volNum = savedVol !== null ? Math.min(100, Math.max(0, Number(savedVol))) : 100;
+      volumeSlider.value = String(volNum);
+      audio.volume = volNum / 100;
+      audio.muted = savedMute;
+      renderVolumeUi();
+    }
+
+    function renderVolumeUi() {
+      const vol = Number(volumeSlider.value);
+      volumePct.textContent = `${vol}%`;
+      muteBtn.textContent = audio.muted || vol === 0 ? "🔇" : vol < 50 ? "🔉" : "🔊";
+    }
+
+    volumeSlider.addEventListener("input", () => {
+      const vol = Number(volumeSlider.value);
+      audio.volume = vol / 100;
+      if (vol > 0 && audio.muted) {
+        audio.muted = false;
+        localStorage.setItem(STORAGE_MUTE_KEY, "false");
+      }
+      localStorage.setItem(STORAGE_VOL_KEY, String(vol));
+      renderVolumeUi();
+    });
+
+    muteBtn.addEventListener("click", () => {
+      audio.muted = !audio.muted;
+      localStorage.setItem(STORAGE_MUTE_KEY, String(audio.muted));
+      renderVolumeUi();
+    });
+
+    function setAudioLoading(isLoading) {
+      audioLoading.classList.toggle("visible", Boolean(isLoading));
+    }
+
+    function formatTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return "0:00";
+      const s = Math.floor(sec);
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${r.toString().padStart(2, "0")}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function showAuthOverlay(message = "") {
+      authBlocked = true;
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      if (ws) {
+        ws.onclose = null;
+        ws.onerror = null;
+        ws.close();
+        ws = null;
+      }
+      wsDot.style.background = "#ef4444";
+      syncStatus.textContent = "Требуется вход";
+      authError.textContent = message;
+      authOverlay.classList.add("visible");
+      setTimeout(() => authPasswordInput.focus(), 50);
+    }
+
+    function hideAuthOverlay() {
+      authBlocked = false;
+      authError.textContent = "";
+      authOverlay.classList.remove("visible");
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, options);
+      if (res.status === 401) {
+        showAuthOverlay("Требуется инвайт-код для доступа.");
+        throw new Error("Unauthorized");
+      }
+      return res;
+    }
+
+    function sendWs(payload) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(payload));
+      }
+    }
+
+    function connectRoom(roomId) {
+      if (authBlocked) return;
+      currentRoomId = roomId.trim() || "main";
+      updateMobileRoomBadge();
+      const url = new URL(location.href);
+      url.searchParams.set("room", currentRoomId);
+      history.replaceState({}, "", url);
+
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+
+      if (ws) {
+        ws.onclose = null;
+        ws.onerror = null;
+        ws.close();
+      }
+
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const nameParam = encodeURIComponent(getActiveUserName());
+      ws = new WebSocket(`${proto}//${location.host}/ws/jam/${encodeURIComponent(currentRoomId)}?name=${nameParam}`);
+
+      ws.onopen = () => {
+        wsDot.style.background = "#1db954";
+        syncStatus.textContent = "В эфире";
+      };
+
+      ws.onclose = (event) => {
+        wsDot.style.background = "#ef4444";
+        if (event.code === 4401) {
+          showAuthOverlay("Требуется авторизация");
+          return;
+        }
+        if (authBlocked) return;
+        syncStatus.textContent = "Переподключение...";
+        if (!reconnectTimer) {
+          reconnectTimer = setTimeout(() => {
+            reconnectTimer = null;
+            if (!authBlocked) {
+              connectRoom(currentRoomId);
+            }
+          }, 2000);
+        }
+      };
+
+      ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.type === "state") {
+          while (pendingBgSyncQueue.length && (Date.now() - pendingBgSyncQueue[0].ts) > 1800000) {
+            pendingBgSyncQueue.shift();
+          }
+          if (pendingBgSyncQueue.length && msg.current_track?.id === pendingBgSyncQueue[0].fromId) {
+            const act = pendingBgSyncQueue.shift();
+            sendWs({
+              type: act.kind,
+              action: act.kind,
+              ...(act.kind === "track_ended" ? { track_id: act.fromId } : {}),
+            });
+            return;
+          }
+          pendingBgSyncQueue = [];
+          applyRoomState(msg);
+        } else if (msg.type === "reaction") {
+          spawnFloatingReaction(msg.emoji, msg.sender);
+        } else if (msg.type === "pong" && msg.state) {
+          applyRoomState(msg.state);
+        }
+      };
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible" || authBlocked) return;
+      if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
+        connectRoom(currentRoomId);
+      } else if (ws.readyState === WebSocket.OPEN) {
+        if (pendingBgSyncQueue.length) {
+          const act = pendingBgSyncQueue.shift();
+          sendWs({
+            type: act.kind,
+            action: act.kind,
+            ...(act.kind === "track_ended" ? { track_id: act.fromId } : {}),
+          });
+        } else {
+          sendWs({ action: "sync" });
+        }
+      }
+    });
+
+    function updateName() {
+      const clean = nameInput.value.trim().slice(0, 24);
+      userName = clean;
+      localStorage.setItem(STORAGE_NAME_KEY, clean);
+      sendWs({ action: "set_name", name: clean || "Гость" });
+      loadLikes();
+    }
+
+    nameInput.addEventListener("change", updateName);
+    nameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        updateName();
+        nameInput.blur();
+      }
+    });
+
+    copyLinkBtn.addEventListener("click", async () => {
+      const shareUrl = `${location.origin}/?room=${encodeURIComponent(currentRoomId)}`;
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          copied = true;
+        } catch (_) {}
+      }
+      if (!copied) {
+        const tmp = document.createElement("textarea");
+        tmp.value = shareUrl;
+        tmp.style.position = "fixed";
+        tmp.style.opacity = "0";
+        document.body.appendChild(tmp);
+        tmp.select();
+        try {
+          copied = document.execCommand("copy");
+        } catch (_) {}
+        document.body.removeChild(tmp);
+      }
+      if (copied) {
+        const prev = copyLinkBtn.textContent;
+        copyLinkBtn.textContent = "Скопировано";
+        setTimeout(() => {
+          copyLinkBtn.textContent = prev;
+        }, 1800);
+      }
+    });
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      Object.keys(tabBtns).forEach((k) => {
+        tabBtns[k].classList.toggle("active", k === tabName);
+        tabPanels[k].classList.toggle("active", k === tabName);
+      });
+      if (tabName === "likes") loadLikes();
+      if (tabName === "playlists") {
+        loadSmartPlaylists();
+        loadPlaylists();
+      }
+      if (tabName === "history") loadHistory();
+      if (tabName === "stats") loadWrappedStats(wrappedDays);
+    }
+
+    Object.entries(tabBtns).forEach(([name, btn]) => {
+      btn.addEventListener("click", () => switchTab(name));
+    });
+
+    // --- Pin to Cache ---
+
+    async function loadPins() {
+      if (authBlocked) return;
+      try {
+        const res = await apiFetch("/api/cache/pins");
+        const data = await res.json();
+        pinnedIdSet = new Set((data.pinned_ids || []).map(String));
+        updatePinButtons();
+      } catch (_) {}
+    }
+
+    async function togglePin(trackId) {
+      if (!trackId) return;
+      try {
+        const res = await apiFetch(`/api/cache/pin/${encodeURIComponent(trackId)}`, { method: "POST" });
+        const data = await res.json();
+        pinnedIdSet = new Set((data.pinned_ids || []).map(String));
+        updatePinButtons();
+        if (activeTab === "likes") renderLikesList();
+        if (openedPlaylist) renderOpenedPlaylistTracks();
+      } catch (_) {}
+    }
+
+    function updatePinButtons() {
+      const curId = roomState?.current_track?.id ? String(roomState.current_track.id) : null;
+      npPinBtn.classList.toggle("btn-accent-active", Boolean(curId && pinnedIdSet.has(curId)));
+      document.querySelectorAll("[data-pin-id]").forEach((btn) => {
+        const tid = btn.getAttribute("data-pin-id");
+        btn.classList.toggle("btn-accent-active", Boolean(tid && pinnedIdSet.has(tid)));
+      });
+    }
+
+    npPinBtn.addEventListener("click", () => {
+      if (roomState?.current_track?.id) togglePin(roomState.current_track.id);
+    });
+
+    // --- Local Library ---
+
+    async function loadLocalTracks(renderIntoSearch = false) {
+      if (authBlocked) return;
+      try {
+        const res = await apiFetch("/api/local/tracks");
+        const data = await res.json();
+        localTracksCache = data.tracks || [];
+        localCountEl.textContent = String(localTracksCache.length);
+        if (renderIntoSearch || localFilterActive) {
+          renderTrackResultRows(searchResults, localTracksCache, "В папке local_music/ пока нет аудиофайлов");
+        }
+      } catch (_) {}
+    }
+
+    localRescanBtn.addEventListener("click", async () => {
+      localRescanBtn.disabled = true;
+      localRescanBtn.textContent = "Сканирование...";
+      try {
+        const res = await apiFetch("/api/local/rescan", { method: "POST" });
+        const data = await res.json();
+        localTracksCache = data.tracks || [];
+        localCountEl.textContent = String(data.count ?? localTracksCache.length);
+        localFilterActive = true;
+        localFilterBtn.classList.add("btn-accent-active");
+        renderTrackResultRows(searchResults, localTracksCache, "В папке local_music/ пока нет аудиофайлов");
+      } catch (_) {} finally {
+        localRescanBtn.disabled = false;
+        localRescanBtn.textContent = "🔄 Сканировать локальную папку";
+      }
+    });
+
+    localFilterBtn.addEventListener("click", () => {
+      localFilterActive = !localFilterActive;
+      localFilterBtn.classList.toggle("btn-accent-active", localFilterActive);
+      if (localFilterActive) {
+        loadLocalTracks(true);
+      } else {
+        searchResults.innerHTML = '<div class="empty">Введите запрос для поиска или откройте локальные треки</div>';
+      }
+    });
+
+    function renderTrackResultRows(container, tracks, emptyText) {
+      if (!tracks.length) {
+        container.innerHTML = `<div class="empty">${escapeHtml(emptyText)}</div>`;
+        return;
+      }
+      container.innerHTML = "";
+      tracks.forEach((track) => {
+        const isPinned = pinnedIdSet.has(String(track.id));
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `
+          <img class="row-thumb" src="${track.thumbnail || track.cover || "/icon.svg"}" alt="" />
+          <div class="row-info">
+            <div class="row-title">
+              <span>${escapeHtml(track.title)}</span>
+              ${track.is_local ? '<span class="badge-local">LOCAL</span>' : ""}
+              ${track.is_explicit ? '<span class="badge-e">E</span>' : ""}
+              ${track.is_clean_or_edit ? '<span class="badge-clean">Clean/Edit</span>' : ""}
+            </div>
+            <div class="row-sub">${escapeHtml(track.artist)} · ${formatTime(track.duration)}</div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-sm ${isPinned ? "btn-accent-active" : ""}" type="button" data-pin-id="${escapeHtml(track.id)}" title="Закрепить офлайн">📌</button>
+            <button class="btn btn-sm" type="button" data-pl title="+ в плейлист">📁+</button>
+            <button class="btn btn-sm" type="button" data-add>+ В очередь</button>
+            <button class="btn btn-primary btn-sm" type="button" data-next>Следующим</button>
+          </div>
+        `;
+        row.querySelector("[data-pin-id]").onclick = () => togglePin(track.id);
+        row.querySelector("[data-pl]").onclick = () => openPlaylistPicker(track);
+        row.querySelector("[data-add]").onclick = () => sendWs({ action: "add", track, play_now: false });
+        row.querySelector("[data-next]").onclick = () => sendWs({ action: "add_next", track });
+        container.appendChild(row);
+      });
+    }
+
+    // --- Likes ---
+
+    async function toggleTrackLike(track) {
+      if (!track) return;
+      try {
+        const res = await apiFetch("/api/likes/toggle", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_name: getActiveUserName(), track }),
+        });
+        const data = await res.json();
+        setLikesData(data.tracks || []);
+        if (activeTab === "history") loadHistory();
+      } catch (_) {}
+    }
+
+    async function loadLikes() {
+      if (authBlocked) return;
+      try {
+        const res = await apiFetch(`/api/likes?user=${encodeURIComponent(getActiveUserName())}`);
+        const data = await res.json();
+        setLikesData(data.tracks || []);
+      } catch (_) {}
+    }
+
+    function setLikesData(tracks) {
+      likedTracks = tracks;
+      likedIdSet = new Set(tracks.map((t) => String(t.id)));
+      updateLikeButtonState();
+      renderLikesList();
+    }
+
+    function updateLikeButtonState() {
+      const curId = roomState?.current_track?.id ? String(roomState.current_track.id) : null;
+      const isLiked = curId ? likedIdSet.has(curId) : false;
+      likeBtn.classList.toggle("liked", isLiked);
+      likeBtn.textContent = isLiked ? "❤️" : "🤍";
+      stageLikeBtn.classList.toggle("liked", isLiked);
+      stageLikeBtn.textContent = isLiked ? "❤️" : "🤍";
+    }
+
+    function renderLikesList() {
+      likesCount.textContent = `${likedTracks.length} треков`;
+      renderTrackResultRows(likesList, likedTracks, "Лайкнутых треков пока нет");
+    }
+
+    // --- Smart & Custom Playlists ---
+
+    async function loadSmartPlaylists() {
+      if (authBlocked) return;
+      try {
+        const res = await apiFetch("/api/playlists/smart");
+        const data = await res.json();
+        smartPlaylistsCache = data.playlists || [];
+        renderSmartPlaylists();
+      } catch (_) {}
+    }
+
+    function renderSmartPlaylists() {
+      smartPlaylistsList.innerHTML = "";
+      smartPlaylistsCache.forEach((sp) => {
+        const row = document.createElement("div");
+        row.className = "row clickable smart-card";
+        row.innerHTML = `
+          <img class="row-thumb" src="${sp.cover_url || "/icon.svg"}" alt="" />
+          <div class="row-info">
+            <div class="row-title"><span>${escapeHtml(sp.name)}</span></div>
+            <div class="row-sub">${sp.track_count} треков · авто-плейлист</div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-primary btn-sm" type="button" data-q>▶ В очередь</button>
+          </div>
+        `;
+        row.addEventListener("click", (e) => {
+          if (e.target.closest("[data-q]")) return;
+          openSmartPlaylistDetail(sp);
+        });
+        row.querySelector("[data-q]").addEventListener("click", () => {
+          if (sp.tracks?.length) {
+            sendWs({ type: "add_many", tracks: sp.tracks, shuffle: false });
+          }
+        });
+        smartPlaylistsList.appendChild(row);
+      });
+    }
+
+    function openSmartPlaylistDetail(sp) {
+      openedPlaylist = sp;
+      openedIsSmart = true;
+      openedPlaylistTracks = sp.tracks || [];
+      playlistDetailTitle.textContent = sp.name;
+      playlistsHomeView.style.display = "none";
+      playlistDetailView.style.display = "flex";
+      renderOpenedPlaylistTracks();
+    }
+
+    async function loadPlaylists() {
+      if (authBlocked) return;
+      try {
+        const res = await apiFetch("/api/playlists");
+        const data = await res.json();
+        playlistsCache = data.playlists || [];
+        renderPlaylistsList();
+      } catch (_) {}
+    }
+
+    function renderPlaylistsList() {
+      if (!playlistsCache.length) {
+        playlistsList.innerHTML = '<div class="empty">Пользовательских плейлистов пока нет</div>';
+        return;
+      }
+      playlistsList.innerHTML = "";
+      playlistsCache.forEach((pl) => {
+        const row = document.createElement("div");
+        row.className = "row clickable";
+        row.innerHTML = `
+          <img class="row-thumb" src="${pl.cover_url || "/icon.svg"}" alt="" />
+          <div class="row-info">
+            <div class="row-title"><span>${escapeHtml(pl.name)}</span></div>
+            <div class="row-sub">${pl.track_count} треков</div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-sm btn-danger" type="button" data-del title="Удалить плейлист">✕</button>
+          </div>
+        `;
+        row.addEventListener("click", (e) => {
+          if (e.target.closest("[data-del]")) return;
+          openPlaylistDetail(pl);
+        });
+        row.querySelector("[data-del]").addEventListener("click", async () => {
+          try {
+            await apiFetch(`/api/playlists/${pl.id}`, { method: "DELETE" });
+            await loadPlaylists();
+          } catch (_) {}
+        });
+        playlistsList.appendChild(row);
+      });
+    }
+
+    async function openPlaylistDetail(pl) {
+      openedPlaylist = pl;
+      openedIsSmart = false;
+      playlistDetailTitle.textContent = pl.name;
+      playlistsHomeView.style.display = "none";
+      playlistDetailView.style.display = "flex";
+      playlistTracksList.innerHTML = '<div class="empty">Загрузка...</div>';
+      try {
+        const res = await apiFetch(`/api/playlists/${pl.id}/tracks`);
+        const data = await res.json();
+        openedPlaylistTracks = data.tracks || [];
+        renderOpenedPlaylistTracks();
+      } catch (_) {
+        playlistTracksList.innerHTML = '<div class="empty">Ошибка загрузки</div>';
+      }
+    }
+
+    function renderOpenedPlaylistTracks() {
+      if (!openedPlaylistTracks.length) {
+        playlistTracksList.innerHTML = '<div class="empty">В плейлисте пока нет треков</div>';
+        return;
+      }
+      playlistTracksList.innerHTML = "";
+      openedPlaylistTracks.forEach((track) => {
+        const isPinned = pinnedIdSet.has(String(track.id));
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `
+          <img class="row-thumb" src="${track.thumbnail || track.cover || "/icon.svg"}" alt="" />
+          <div class="row-info">
+            <div class="row-title">
+              <span>${escapeHtml(track.title)}</span>
+              ${track.is_local ? '<span class="badge-local">LOCAL</span>' : ""}
+              ${track.is_explicit ? '<span class="badge-e">E</span>' : ""}
+            </div>
+            <div class="row-sub">${escapeHtml(track.artist)} · ${formatTime(track.duration)}</div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-sm ${isPinned ? "btn-accent-active" : ""}" type="button" data-pin-id="${escapeHtml(track.id)}" title="Закрепить офлайн">📌</button>
+            <button class="btn btn-sm" type="button" data-play title="Запустить">▶</button>
+            <button class="btn btn-sm" type="button" data-add title="В очередь">+</button>
+            ${openedIsSmart ? "" : '<button class="btn btn-sm btn-danger" type="button" data-remove title="Убрать">✕</button>'}
+          </div>
+        `;
+        row.querySelector("[data-pin-id]").onclick = () => togglePin(track.id);
+        row.querySelector("[data-play]").onclick = () => sendWs({ action: "add", track, play_now: true });
+        row.querySelector("[data-add]").onclick = () => sendWs({ action: "add", track, play_now: false });
+        const remBtn = row.querySelector("[data-remove]");
+        if (remBtn) {
+          remBtn.onclick = async () => {
+            const tid = encodeURIComponent(track.db_id || track.id);
+            try {
+              await apiFetch(`/api/playlists/${openedPlaylist.id}/tracks/${tid}`, { method: "DELETE" });
+              await openPlaylistDetail(openedPlaylist);
+            } catch (_) {}
+          };
+        }
+        playlistTracksList.appendChild(row);
+      });
+    }
+
+    playlistBackBtn.addEventListener("click", () => {
+      openedPlaylist = null;
+      openedIsSmart = false;
+      playlistDetailView.style.display = "none";
+      playlistsHomeView.style.display = "flex";
+      loadSmartPlaylists();
+      loadPlaylists();
+    });
+
+    playlistQueueBtn.addEventListener("click", () => {
+      if (openedPlaylistTracks.length) {
+        sendWs({ type: "add_many", tracks: openedPlaylistTracks, shuffle: false });
+      }
+    });
+
+    playlistShuffleBtn.addEventListener("click", () => {
+      if (openedPlaylistTracks.length) {
+        sendWs({ type: "add_many", tracks: openedPlaylistTracks, shuffle: true });
+      }
+    });
+
+    playlistPinAllBtn.addEventListener("click", async () => {
+      if (!openedPlaylistTracks.length) return;
+      playlistPinAllBtn.disabled = true;
+      playlistPinAllBtn.textContent = "📌 Кэшируем...";
+      try {
+        for (const t of openedPlaylistTracks) {
+          if (t.id && !pinnedIdSet.has(String(t.id))) {
+            await apiFetch(`/api/cache/pin/${encodeURIComponent(t.id)}`, { method: "POST" });
+          }
+        }
+        await loadPins();
+        renderOpenedPlaylistTracks();
+        playlistPinAllBtn.textContent = "📌 Закреплено ✓";
+      } catch (_) {
+        playlistPinAllBtn.textContent = "📌 Закрепить плейлист офлайн";
+      } finally {
+        playlistPinAllBtn.disabled = false;
+        setTimeout(() => {
+          playlistPinAllBtn.textContent = "📌 Закрепить плейлист офлайн";
+        }, 2500);
+      }
+    });
+
+    playlistCreateForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = playlistNameInput.value.trim();
+      if (!name) return;
+      try {
+        await apiFetch("/api/playlists", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name }),
+        });
+        playlistNameInput.value = "";
+        await loadPlaylists();
+      } catch (_) {}
+    });
+
+    // --- Playlist Picker & Import Modals ---
+
+    async function openPlaylistPicker(track) {
+      if (!track || authBlocked) return;
+      pickerTrack = track;
+      pickerTrackLabel.textContent = `${track.artist || ""} — ${track.title || ""}`;
+      pickerModal.classList.add("visible");
+      pickerList.innerHTML = '<div class="empty">Загрузка...</div>';
+      await loadPlaylists();
+      renderPickerList();
+    }
+
+    function renderPickerList() {
+      if (!playlistsCache.length) {
+        pickerList.innerHTML = '<div class="empty">Нет плейлистов — создайте ниже</div>';
+        return;
+      }
+      pickerList.innerHTML = "";
+      playlistsCache.forEach((pl) => {
+        const row = document.createElement("div");
+        row.className = "row clickable";
+        row.innerHTML = `
+          <img class="row-thumb" src="${pl.cover_url || "/icon.svg"}" alt="" />
+          <div class="row-info">
+            <div class="row-title"><span>${escapeHtml(pl.name)}</span></div>
+            <div class="row-sub">${pl.track_count} треков</div>
+          </div>
+          <button class="btn btn-primary btn-sm" type="button">+ Добавить</button>
+        `;
+        row.addEventListener("click", async () => {
+          await addPickerTrackToPlaylist(pl.id);
+        });
+        pickerList.appendChild(row);
+      });
+    }
+
+    async function addPickerTrackToPlaylist(playlistId) {
+      if (!pickerTrack) return;
+      try {
+        await apiFetch(`/api/playlists/${playlistId}/tracks`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ track: pickerTrack }),
+        });
+        closePlaylistPicker();
+        if (openedPlaylist && !openedIsSmart && openedPlaylist.id === playlistId) {
+          openPlaylistDetail(openedPlaylist);
+        } else if (activeTab === "playlists") {
+          loadPlaylists();
+        }
+      } catch (_) {}
+    }
+
+    function closePlaylistPicker() {
+      pickerTrack = null;
+      pickerModal.classList.remove("visible");
+    }
+
+    pickerCloseBtn.addEventListener("click", closePlaylistPicker);
+    pickerModal.addEventListener("click", (e) => {
+      if (e.target === pickerModal) closePlaylistPicker();
+    });
+
+    pickerCreateForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = pickerNewName.value.trim();
+      if (!name) return;
+      try {
+        const res = await apiFetch("/api/playlists", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name }),
+        });
+        const data = await res.json();
+        pickerNewName.value = "";
+        if (data.playlist?.id) {
+          await addPickerTrackToPlaylist(data.playlist.id);
+        }
+      } catch (_) {}
+    });
+
+    importOpenBtn.addEventListener("click", () => {
+      importResultEl.classList.remove("visible");
+      importResultEl.innerHTML = "";
+      importModal.classList.add("visible");
+      setTimeout(() => importNameInput.focus(), 40);
+    });
+
+    function closeImportModal() {
+      importModal.classList.remove("visible");
+    }
+
+    importCloseBtn.addEventListener("click", closeImportModal);
+    importModal.addEventListener("click", (e) => {
+      if (e.target === importModal) closeImportModal();
+    });
+
+    importForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = importNameInput.value.trim();
+      const text = importTextInput.value.trim();
+      if (!name || !text) return;
+
+      importSubmitBtn.disabled = true;
+      importSubmitBtn.innerHTML = '<span class="spinner"></span><span>Импортируем...</span>';
+      importResultEl.classList.remove("visible");
+
+      try {
+        const res = await apiFetch("/api/playlists/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, text }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Ошибка импорта");
+        }
+        const nf = Array.isArray(data.not_found) ? data.not_found : [];
+        let html = `<div><strong>Готово:</strong> добавлено ${data.added} из ${data.total} треков.</div>`;
+        if (nf.length) {
+          html += `<div style="margin-top:6px;color:#fca5a5;">Не найдены (${nf.length}): ${nf.map(escapeHtml).join(", ")}</div>`;
+        }
+        importResultEl.innerHTML = html;
+        importResultEl.classList.add("visible");
+        importNameInput.value = "";
+        importTextInput.value = "";
+        await loadPlaylists();
+      } catch (err) {
+        importResultEl.innerHTML = `<div style="color:#fca5a5;">${escapeHtml(err.message || "Ошибка импорта")}</div>`;
+        importResultEl.classList.add("visible");
+      } finally {
+        importSubmitBtn.disabled = false;
+        importSubmitBtn.textContent = "Импортировать";
+      }
+    });
+
+    // --- History ---
+
+    async function loadHistory() {
+      if (authBlocked) return;
+      try {
+        const res = await apiFetch("/api/history?limit=50");
+        const data = await res.json();
+        renderHistoryList(data.tracks || []);
+      } catch (_) {}
+    }
+
+    function renderHistoryList(tracks) {
+      if (!tracks.length) {
+        historyList.innerHTML = '<div class="empty">История пока пуста</div>';
+        return;
+      }
+      historyList.innerHTML = "";
+      tracks.forEach((track) => {
+        const isLiked = likedIdSet.has(String(track.id));
+        const isPinned = pinnedIdSet.has(String(track.id));
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `
+          <img class="row-thumb" src="${track.thumbnail || track.cover || "/icon.svg"}" alt="" />
+          <div class="row-info">
+            <div class="row-title">
+              <span>${escapeHtml(track.title)}</span>
+              ${track.is_local ? '<span class="badge-local">LOCAL</span>' : ""}
+              ${track.is_explicit ? '<span class="badge-e">E</span>' : ""}
+            </div>
+            <div class="row-sub">${escapeHtml(track.artist)} · ${formatTime(track.duration)}</div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-sm ${isPinned ? "btn-accent-active" : ""}" type="button" data-pin-id="${escapeHtml(track.id)}" title="Закрепить офлайн">📌</button>
+            <button class="btn btn-sm" type="button" data-add>В очередь</button>
+            <button class="btn btn-sm btn-like ${isLiked ? "liked" : ""}" type="button" data-like>${isLiked ? "❤️" : "🤍"}</button>
+            <button class="btn btn-sm" type="button" data-pl title="+ в плейлист">📁+</button>
+          </div>
+        `;
+        row.querySelector("[data-pin-id]").onclick = () => togglePin(track.id);
+        row.querySelector("[data-add]").onclick = () => sendWs({ action: "add", track, play_now: false });
+        row.querySelector("[data-like]").onclick = () => toggleTrackLike(track);
+        row.querySelector("[data-pl]").onclick = () => openPlaylistPicker(track);
+        historyList.appendChild(row);
+      });
+    }
+
+    historyRefreshBtn.addEventListener("click", loadHistory);
+
+    // --- Wrapped Stats ---
+
+    async function loadWrappedStats(days) {
+      if (authBlocked) return;
+      wrappedDays = Number(days);
+      wrappedDaysBtns.forEach((btn) => {
+        btn.classList.toggle("btn-accent-active", Number(btn.getAttribute("data-wrapped-days")) === wrappedDays);
+      });
+      wrappedBody.innerHTML = '<div class="empty">Подсчитываем статистику...</div>';
+      try {
+        const res = await apiFetch(`/api/stats/wrapped?days=${wrappedDays}`);
+        const s = await res.json();
+        renderWrappedStats(s);
+      } catch (_) {
+        wrappedBody.innerHTML = '<div class="empty">Ошибка загрузки статистики</div>';
+      }
+    }
+
+    function renderWrappedStats(s) {
+      const timeText = s.total_hours >= 1 ? `${s.total_hours} ч` : `${s.total_minutes} мин`;
+      const peakText = s.peak_hour !== null && s.peak_hour !== undefined ? `${String(s.peak_hour).padStart(2, "0")}:00` : "—";
+      const maxArtistPlays = s.top_artists?.length ? Math.max(1, s.top_artists[0].plays) : 1;
+
+      const artistsHtml = s.top_artists?.length
+        ? s.top_artists
+            .map((a) => {
+              const pct = Math.round((a.plays / maxArtistPlays) * 100);
+              return `
+                <div class="artist-bar-row">
+                  <div class="artist-bar-head">
+                    <span>${escapeHtml(a.artist)}</span>
+                    <span style="color:var(--muted);">${a.plays} просл.</span>
+                  </div>
+                  <div class="artist-bar-track"><div class="artist-bar-fill" style="width:${pct}%"></div></div>
+                </div>
+              `;
+            })
+            .join("")
+        : '<div class="empty">Пока недостаточно данных</div>';
+
+      const tracksHtml = s.top_tracks?.length
+        ? s.top_tracks
+            .map(
+              (t, i) => `
+                <div class="row">
+                  <strong style="width:20px;text-align:center;color:var(--muted);">${i + 1}</strong>
+                  <img class="row-thumb" src="${t.thumbnail || "/icon.svg"}" alt="" />
+                  <div class="row-info">
+                    <div class="row-title"><span>${escapeHtml(t.title)}</span></div>
+                    <div class="row-sub">${escapeHtml(t.artist)} · ${t.plays} просл.</div>
+                  </div>
+                </div>
+              `
+            )
+            .join("")
+        : '<div class="empty">Нет данных по трекам</div>';
+
+      wrappedBody.innerHTML = `
+        <div class="wrapped-grid">
+          <div class="stat-card"><div class="stat-val">${s.total_plays}</div><div class="stat-label">Прослушиваний</div></div>
+          <div class="stat-card"><div class="stat-val">${timeText}</div><div class="stat-label">Время в музыке</div></div>
+          <div class="stat-card"><div class="stat-val">${s.completion_rate}%</div><div class="stat-label">Дослушиваний</div></div>
+          <div class="stat-card"><div class="stat-val">${peakText}</div><div class="stat-label">Пиковый час</div></div>
+        </div>
+        <div class="card-title" style="margin-top:4px;"><span>Топ-5 артистов</span></div>
+        <div style="display:flex;flex-direction:column;gap:6px;">${artistsHtml}</div>
+        <div class="card-title" style="margin-top:4px;"><span>Топ-5 треков</span></div>
+        <div style="display:flex;flex-direction:column;gap:6px;">${tracksHtml}</div>
+      `;
+    }
+
+    wrappedDaysBtns.forEach((btn) => {
+      btn.addEventListener("click", () => loadWrappedStats(Number(btn.getAttribute("data-wrapped-days"))));
+    });
+
+    // --- Player controls ---
+
+    npPlaylistBtn.addEventListener("click", () => {
+      if (roomState?.current_track) {
+        openPlaylistPicker(roomState.current_track);
+      }
+    });
+
+    likeBtn.addEventListener("click", () => toggleTrackLike(roomState?.current_track));
+    stageLikeBtn.addEventListener("click", () => toggleTrackLike(roomState?.current_track));
+
+    dislikeBtn.addEventListener("click", async () => {
+      const track = roomState?.current_track;
+      if (!track) return;
+      const listenedSec = audio.currentTime || 0;
+      try {
+        await apiFetch("/api/dislike", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_name: getActiveUserName(),
+            track,
+            listened_sec: listenedSec,
+          }),
+        });
+      } catch (_) {
+        if (authBlocked) return;
+      }
+      if (likedIdSet.has(String(track.id))) {
+        loadLikes();
+      }
+      sendWs({ action: "next", from_dislike: true });
+    });
+
+    waveToggleBtn.addEventListener("click", () => {
+      const currentlyOn = Boolean(roomState?.wave_enabled);
+      sendWs({
+        action: "toggle_wave",
+        enabled: !currentlyOn,
+        mode: roomState?.wave_mode || "flow",
+        vibe: roomState?.wave_vibe || "any",
+      });
+    });
+
+    waveModeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.getAttribute("data-wave-mode");
+        sendWs({
+          action: "toggle_wave",
+          enabled: true,
+          mode,
+          vibe: roomState?.wave_vibe || "any",
+        });
+      });
+    });
+
+    waveVibeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const vibe = btn.getAttribute("data-wave-vibe");
+        sendWs({
+          action: "toggle_wave",
+          enabled: true,
+          mode: roomState?.wave_mode || "flow",
+          vibe,
+        });
+      });
+    });
+
+    function renderWaveUi(enabled, mode, vibe) {
+      waveToggleBtn.classList.toggle("active", Boolean(enabled));
+      waveToggleBtn.textContent = enabled ? "Вкл" : "Выкл";
+      waveModeBtns.forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-wave-mode") === (mode || "flow"));
+      });
+      waveVibeBtns.forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-wave-vibe") === (vibe || "any"));
+      });
+    }
+
+    repeatBtn.addEventListener("click", () => sendWs({ type: "toggle_repeat" }));
+    stageRepeatBtn.addEventListener("click", () => sendWs({ type: "toggle_repeat" }));
+    shuffleQueueBtn.addEventListener("click", () => sendWs({ type: "shuffle_queue" }));
+
+    function getLocalNextTrackInfo() {
+      const queue = roomState?.queue;
+      const idx = typeof roomState?.current_index === "number" ? roomState.current_index : -1;
+      if (!Array.isArray(queue) || idx < 0 || idx + 1 >= queue.length) return null;
+      return { track: queue[idx + 1], index: idx + 1 };
+    }
+
+    function setPlayButtonLabel(btn, isPlaying) {
+      if (!btn) return;
+      btn.innerHTML = isPlaying
+        ? '⏸<span class="btn-label"> Пауза</span>'
+        : '▶<span class="btn-label"> Играть</span>';
+    }
+
+    function updateNowPlayingUi(track, isPlaying) {
+      const coverSrc = track.thumbnail || track.cover || "/icon.svg";
+      npTitle.textContent = track.title;
+      npArtist.textContent = track.added_by ? `${track.artist} · добавил: ${track.added_by}` : track.artist;
+      npCover.src = coverSrc;
+      miniTitle.textContent = track.title;
+      miniArtist.textContent = track.artist;
+      miniCover.src = coverSrc;
+      stageTitle.textContent = track.title;
+      stageArtist.textContent = track.artist;
+      stageCover.src = coverSrc;
+
+      setPlayButtonLabel(playPauseBtn, isPlaying);
+      setPlayButtonLabel(stagePlayPauseBtn, isPlaying);
+      miniPlayBtn.textContent = isPlaying ? "⏸" : "▶";
+      updateAmbientGlow(track);
+      updatePinButtons();
+      updateLikeButtonState();
+    }
+
+    function startTrackLocallyImmediate(track, newIndex) {
+      if (!track || !track.id) return;
+      loadedTrackId = track.id;
+      pendingTargetTime = null;
+      fadeOutTriggeredForTrackId = null;
+      fadeInPendingForTrackId = (!isIOS && crossfadeSec > 0) ? track.id : null;
+      if (roomState) {
+        roomState.current_index = newIndex;
+        roomState.current_track = track;
+        roomState.is_playing = true;
+        roomState.position = 0;
+      }
+      updateNowPlayingUi(track, true);
+      setAudioLoading(true);
+      audio.src = `/api/stream/${encodeURIComponent(track.id)}`;
+      audio.play().catch(() => {});
+      updateMediaSession(track, true);
+      renderQueue();
+      if (stageOpen) {
+        loadLyricsForTrack(track);
+      } else {
+        lyricsTrackId = null;
+      }
+      notifyDesktopPresence(track, true);
+    }
+
+    function updateMediaSession(track, isPlayingOverride) {
+      const targetTrack = track || roomState?.current_track;
+      if (!("mediaSession" in navigator) || !targetTrack) return;
+
+      const rawCover = targetTrack.thumbnail || targetTrack.cover || "/icon.svg";
+      let absCoverUrl = `${location.origin}/icon.svg`;
+      try {
+        absCoverUrl = new URL(rawCover, location.origin).href;
+      } catch (_) {}
+      const artType = absCoverUrl.endsWith(".svg")
+        ? "image/svg+xml"
+        : (absCoverUrl.endsWith(".png") ? "image/png" : "image/jpeg");
+
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: targetTrack.title || "Squad Jam",
+          artist: targetTrack.artist || "",
+          album: "Squad Jam",
+          artwork: [{ src: absCoverUrl, sizes: "512x512", type: artType }],
+        });
+      } catch (_) {}
+
+      try {
+        const pausedFlag = typeof isPlayingOverride === "boolean" ? !isPlayingOverride : audio.paused;
+        navigator.mediaSession.playbackState = pausedFlag ? "paused" : "playing";
+      } catch (_) {}
+
+      try {
+        navigator.mediaSession.setActionHandler("play", () => {
+          ensureAudioContextReady();
+          audio.play().catch(() => {});
+          updateMediaSession(roomState?.current_track || targetTrack, true);
+          sendWs({ action: "play", type: "play", position: audio.currentTime || 0 });
+        });
+      } catch (_) {}
+
+      try {
+        navigator.mediaSession.setActionHandler("pause", () => {
+          audio.pause();
+          updateMediaSession(roomState?.current_track || targetTrack, false);
+          sendWs({ action: "pause", type: "pause", position: audio.currentTime || 0 });
+        });
+      } catch (_) {}
+
+      try {
+        navigator.mediaSession.setActionHandler("nexttrack", () => {
+          const nextInfo = getLocalNextTrackInfo();
+          if (isIOS && nextInfo && nextInfo.track?.id) {
+            const prevId = targetTrack?.id || loadedTrackId;
+            startTrackLocallyImmediate(nextInfo.track, nextInfo.index);
+            if (ws && ws.readyState === WebSocket.OPEN) {
+              sendWs({ action: "next", type: "next" });
+            } else if (prevId) {
+              pendingBgSyncQueue.push({ kind: "next", fromId: prevId, ts: Date.now() });
+            }
+          } else {
+            sendWs({ action: "next", type: "next" });
+          }
+        });
+      } catch (_) {}
+
+      try {
+        navigator.mediaSession.setActionHandler("previoustrack", () => {
+          if ((audio.currentTime || 0) > 3) {
+            audio.currentTime = 0;
+            updateMediaSessionPosition();
+            sendWs({ action: "seek", type: "seek", position: 0 });
+          } else {
+            sendWs({ action: "prev", type: "prev" });
+          }
+        });
+      } catch (_) {}
+
+      try {
+        navigator.mediaSession.setActionHandler("seekto", (details) => {
+          if (typeof details?.seekTime === "number" && Number.isFinite(details.seekTime)) {
+            const target = Math.max(0, details.seekTime);
+            audio.currentTime = target;
+            updateMediaSessionPosition();
+            sendWs({ action: "seek", type: "seek", position: target });
+          }
+        });
+      } catch (_) {}
+
+      try {
+        navigator.mediaSession.setActionHandler("seekbackward", (details) => {
+          const offset = details?.seekOffset || 10;
+          const target = Math.max(0, (audio.currentTime || 0) - offset);
+          audio.currentTime = target;
+          updateMediaSessionPosition();
+          sendWs({ action: "seek", position: target });
+        });
+      } catch (_) {}
+
+      try {
+        navigator.mediaSession.setActionHandler("seekforward", (details) => {
+          const offset = details?.seekOffset || 10;
+          const target = (audio.currentTime || 0) + offset;
+          audio.currentTime = target;
+          updateMediaSessionPosition();
+          sendWs({ action: "seek", position: target });
+        });
+      } catch (_) {}
+    }
+
+    function updateMediaSessionPosition() {
+      if (!("mediaSession" in navigator) || typeof navigator.mediaSession.setPositionState !== "function") return;
+      if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      try {
+        navigator.mediaSession.setPositionState({
+          duration: audio.duration,
+          playbackRate: isIOS ? 1 : (audio.playbackRate || 1),
+          position: Math.max(0, Math.min(audio.currentTime || 0, audio.duration)),
+        });
+      } catch (_) {}
+    }
+
+    async function ensurePlayback(shouldPlay, targetPos) {
+      if (typeof targetPos === "number" && Number.isFinite(targetPos)) {
+        if (audio.readyState >= 1) {
+          if (Math.abs((audio.currentTime || 0) - targetPos) > 1.2) {
+            audio.currentTime = targetPos;
+            fadeOutTriggeredForTrackId = null;
+            resetMasterFadeGainImmediate();
+          }
+        } else if (targetPos > 1.2) {
+          pendingTargetTime = targetPos;
+        } else {
+          pendingTargetTime = null;
+        }
+      }
+
+      if (shouldPlay) {
+        if (audio.paused) {
+          try {
+            ensureAudioContextReady();
+            applyAudioMagicStates();
+            await audio.play();
+            unlockBanner.classList.remove("visible");
+          } catch (_) {
+            unlockBanner.classList.add("visible");
+          }
+        } else {
+          unlockBanner.classList.remove("visible");
+        }
+      } else if (!audio.paused) {
+        audio.pause();
+        resetMasterFadeGainImmediate();
+      }
+      updateMediaSessionPosition();
+    }
+
+    function updateMobileRoomBadge(listenersCount) {
+      if (!mobileRoomBadge) return;
+      const count = listenersCount ?? (Array.isArray(roomState?.users) ? roomState.users.length : 1);
+      mobileRoomBadge.textContent = `${currentRoomId} · ${count}`;
+    }
+
+    function renderUsers(users, listeners) {
+      const list = Array.isArray(users) ? users : [];
+      const totalCount = listeners ?? list.length;
+      updateMobileRoomBadge(totalCount);
+      usersBar.innerHTML = `<span>Слушателей (${totalCount}):</span>`;
+      list.forEach((u) => {
+        const chip = document.createElement("span");
+        chip.className = "user-chip";
+        chip.textContent = u || "Гость";
+        usersBar.appendChild(chip);
+      });
+    }
+
+    if (topbarSettingsBtn && topbar) {
+      topbarSettingsBtn.addEventListener("click", () => {
+        const expanded = topbar.classList.toggle("expanded");
+        topbarSettingsBtn.setAttribute("aria-expanded", String(expanded));
+        topbarSettingsBtn.classList.toggle("btn-accent-active", expanded);
+      });
+    }
+
+    function updateAmbientGlow(track) {
+      const cover = track && (track.thumbnail || track.cover);
+      if (cover) {
+        ambientGlow.style.backgroundImage = `url("${cover}")`;
+        ambientGlow.style.opacity = "0.22";
+        stageBg.style.backgroundImage = `url("${cover}")`;
+      } else {
+        ambientGlow.style.opacity = "0";
+        stageBg.style.backgroundImage = "none";
+      }
+    }
+
+    function applyRoomState(state) {
+      const prevTrackId = loadedTrackId;
+      roomState = state;
+      renderUsers(state.users, state.listeners);
+      renderWaveUi(state.wave_enabled, state.wave_mode, state.wave_vibe);
+      repeatBtn.classList.toggle("btn-accent-active", Boolean(state.repeat_one));
+      stageRepeatBtn.classList.toggle("btn-accent-active", Boolean(state.repeat_one));
+
+      const track = state.current_track;
+      updateAmbientGlow(track);
+      updatePinButtons();
+
+      if (!track) {
+        loadedTrackId = null;
+        setAudioLoading(false);
+        audio.pause();
+        audio.removeAttribute("src");
+        npTitle.textContent = "Очередь пуста";
+        npArtist.textContent = "Найдите трек или включите Свою Волну";
+        npCover.src = "/icon.svg";
+        miniTitle.textContent = "Очередь пуста";
+        miniArtist.textContent = "Squad Jam";
+        miniCover.src = "/icon.svg";
+        stageTitle.textContent = "Очередь пуста";
+        stageArtist.textContent = "";
+        stageCover.src = "/icon.svg";
+        setPlayButtonLabel(playPauseBtn, false);
+        setPlayButtonLabel(stagePlayPauseBtn, false);
+        miniPlayBtn.textContent = "▶";
+        seekBar.value = 0;
+        stageSeekBar.value = 0;
+        timeCurrent.textContent = "0:00";
+        timeTotal.textContent = "0:00";
+        stageTimeCurrent.textContent = "0:00";
+        stageTimeTotal.textContent = "0:00";
+        updateLikeButtonState();
+        loadLyricsForTrack(null);
+        renderQueue();
+        notifyDesktopPresence(null, false);
+        return;
+      }
+
+      updateNowPlayingUi(track, state.is_playing);
+
+      if (loadedTrackId !== track.id) {
+        loadedTrackId = track.id;
+        const lp = state.live_position || 0;
+        pendingTargetTime = lp > 1.2 ? lp : null;
+        fadeOutTriggeredForTrackId = null;
+        fadeInPendingForTrackId = (!isIOS && crossfadeSec > 0 && state.is_playing) ? track.id : null;
+        setAudioLoading(true);
+        audio.src = `/api/stream/${encodeURIComponent(track.id)}`;
+        if (stageOpen) {
+          loadLyricsForTrack(track);
+        } else {
+          lyricsTrackId = null;
+        }
+        if (prevTrackId !== track.id && activeTab === "history") {
+          setTimeout(loadHistory, 350);
+        }
+      }
+
+      ensurePlayback(state.is_playing, state.live_position);
+      updateMediaSession(track, state.is_playing);
+      renderQueue();
+      notifyDesktopPresence(track, state.is_playing);
+    }
+
+    npCover.addEventListener("load", () => sampleCoverPalette(npCover));
+
+    function renderQueue() {
+      const queue = roomState?.queue || [];
+      const currentIndex = roomState?.current_index ?? -1;
+      queueCount.textContent = `${queue.length} треков`;
+
+      if (!queue.length) {
+        queueList.innerHTML = '<div class="empty">Очередь пока пуста</div>';
+        return;
+      }
+
+      queueList.innerHTML = "";
+      queue.forEach((track, idx) => {
+        const isPinned = pinnedIdSet.has(String(track.id));
+        const row = document.createElement("div");
+        row.className = `row${idx === currentIndex ? " active" : ""}`;
+        const addedBy = track.added_by ? ` · добавил: ${escapeHtml(track.added_by)}` : "";
+        row.innerHTML = `
+          <img class="row-thumb" src="${track.thumbnail || track.cover || "/icon.svg"}" alt="" />
+          <div class="row-info">
+            <div class="row-title">
+              <span>${escapeHtml(track.title)}</span>
+              ${track.is_local ? '<span class="badge-local">LOCAL</span>' : ""}
+              ${track.is_explicit ? '<span class="badge-e">E</span>' : ""}
+            </div>
+            <div class="row-sub">${escapeHtml(track.artist)} · ${formatTime(track.duration)}${addedBy}</div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-sm ${isPinned ? "btn-accent-active" : ""}" type="button" data-pin-id="${escapeHtml(track.id)}" title="Закрепить офлайн">📌</button>
+            <button class="btn btn-sm" type="button" data-play="${idx}" title="Играть">▶</button>
+            <button class="btn btn-sm btn-danger" type="button" data-del="${idx}" title="Удалить">✕</button>
+          </div>
+        `;
+        row.querySelector("[data-pin-id]").onclick = () => togglePin(track.id);
+        row.querySelector(`[data-play="${idx}"]`).onclick = () => sendWs({ action: "play_index", index: idx });
+        row.querySelector(`[data-del="${idx}"]`).onclick = () => sendWs({ action: "remove_track", index: idx });
+        queueList.appendChild(row);
+      });
+    }
+
+    audio.addEventListener("loadstart", () => {
+      if (loadedTrackId) setAudioLoading(true);
+    });
+    audio.addEventListener("waiting", () => {
+      if (loadedTrackId) setAudioLoading(true);
+    });
+    audio.addEventListener("stalled", () => {
+      if (loadedTrackId) setAudioLoading(true);
+    });
+    audio.addEventListener("canplay", () => setAudioLoading(false));
+    audio.addEventListener("play", () => {
+      ensureAudioContextReady();
+      applyAudioMagicStates();
+      updateMediaSession(roomState?.current_track);
+      updateMediaSessionPosition();
+    });
+    audio.addEventListener("playing", () => {
+      setAudioLoading(false);
+      if (!isIOS && crossfadeSec > 0 && fadeInPendingForTrackId === loadedTrackId && audioCtx && masterFadeGain) {
+        fadeInPendingForTrackId = null;
+        const fadeInDur = Math.min(2.0, crossfadeSec);
+        const now = audioCtx.currentTime;
+        masterFadeGain.gain.cancelScheduledValues(now);
+        masterFadeGain.gain.setValueAtTime(0.01, now);
+        masterFadeGain.gain.linearRampToValueAtTime(1.0, now + fadeInDur);
+      } else {
+        resetMasterFadeGainImmediate();
+      }
+      updateMediaSession(roomState?.current_track, true);
+      updateMediaSessionPosition();
+      notifyDesktopPresence(roomState?.current_track, true);
+    });
+    audio.addEventListener("pause", () => {
+      resetMasterFadeGainImmediate();
+      updateMediaSession(roomState?.current_track, false);
+      updateMediaSessionPosition();
+      notifyDesktopPresence(roomState?.current_track, false);
+    });
+    audio.addEventListener("seeked", () => updateMediaSessionPosition());
+    audio.addEventListener("error", async () => {
+      setAudioLoading(false);
+      if (loadedTrackId && authRequired) {
+        try {
+          const res = await fetch("/api/auth/status");
+          const status = await res.json();
+          if (status.auth_required && !status.authenticated) {
+            showAuthOverlay("Сессия истекла. Введите пароль.");
+          }
+        } catch (_) {}
+      }
+    });
+
+    audio.addEventListener("loadedmetadata", () => {
+      setAudioLoading(false);
+      applyAudioMagicStates();
+      if (pendingTargetTime !== null && Number.isFinite(pendingTargetTime)) {
+        audio.currentTime = pendingTargetTime;
+        pendingTargetTime = null;
+      }
+      if (Number.isFinite(audio.duration)) {
+        seekBar.max = audio.duration;
+        stageSeekBar.max = audio.duration;
+        const tot = formatTime(audio.duration);
+        timeTotal.textContent = tot;
+        stageTimeTotal.textContent = tot;
+      }
+      updateMediaSession(roomState?.current_track);
+      updateMediaSessionPosition();
+    });
+
+    audio.addEventListener("timeupdate", () => {
+      if (isSeeking) return;
+      const cur = audio.currentTime || 0;
+      const dur = Number.isFinite(audio.duration) ? audio.duration : (roomState?.current_track?.duration || 0);
+      if (dur > 0) {
+        seekBar.max = dur;
+        stageSeekBar.max = dur;
+      }
+      seekBar.value = cur;
+      stageSeekBar.value = cur;
+      const curFmt = formatTime(cur);
+      const totFmt = formatTime(dur);
+      timeCurrent.textContent = curFmt;
+      timeTotal.textContent = totFmt;
+      stageTimeCurrent.textContent = curFmt;
+      stageTimeTotal.textContent = totFmt;
+
+      if (
+        !isIOS &&
+        crossfadeSec > 0 &&
+        !audio.paused &&
+        Number.isFinite(audio.duration) &&
+        audio.duration > crossfadeSec + 1 &&
+        audioCtx &&
+        masterFadeGain
+      ) {
+        const remaining = (audio.duration - cur) / (audio.playbackRate || 1);
+        if (remaining <= crossfadeSec && remaining > 0.1 && fadeOutTriggeredForTrackId !== loadedTrackId) {
+          fadeOutTriggeredForTrackId = loadedTrackId;
+          const now = audioCtx.currentTime;
+          masterFadeGain.gain.cancelScheduledValues(now);
+          masterFadeGain.gain.setValueAtTime(Math.max(0.01, masterFadeGain.gain.value), now);
+          masterFadeGain.gain.linearRampToValueAtTime(0.01, now + Math.max(0.2, remaining));
+        }
+      }
+    });
+
+    audio.addEventListener("ended", () => {
+      setAudioLoading(false);
+      resetMasterFadeGainImmediate();
+      const finishedTrack = roomState?.current_track;
+      const finishedId = finishedTrack?.id || loadedTrackId;
+      if (!finishedTrack || loadedTrackId !== finishedId) return;
+
+      const listened = Number.isFinite(audio.duration) ? audio.duration : (finishedTrack.duration || 0);
+      apiFetch("/api/events/finish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_name: getActiveUserName(),
+          track: finishedTrack,
+          listened_sec: listened,
+        }),
+      }).catch(() => {});
+
+      if (roomState?.repeat_one) {
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+        updateMediaSession(finishedTrack, true);
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          sendWs({ type: "track_ended", action: "track_ended", track_id: finishedId });
+        } else {
+          pendingBgSyncQueue.push({ kind: "track_ended", fromId: finishedId, ts: Date.now() });
+        }
+        return;
+      }
+
+      const nextInfo = getLocalNextTrackInfo();
+      if (nextInfo && nextInfo.track?.id) {
+        startTrackLocallyImmediate(nextInfo.track, nextInfo.index);
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          sendWs({ type: "track_ended", action: "track_ended", track_id: finishedId });
+        } else {
+          pendingBgSyncQueue.push({ kind: "track_ended", fromId: finishedId, ts: Date.now() });
+        }
+      } else {
+        sendWs({ type: "track_ended", action: "track_ended", track_id: finishedId });
+      }
+    });
+
+    function bindSeekBar(bar) {
+      bar.addEventListener("input", () => {
+        isSeeking = true;
+        const fmt = formatTime(Number(bar.value));
+        timeCurrent.textContent = fmt;
+        stageTimeCurrent.textContent = fmt;
+      });
+      bar.addEventListener("change", () => {
+        isSeeking = false;
+        fadeOutTriggeredForTrackId = null;
+        resetMasterFadeGainImmediate();
+        sendWs({ action: "seek", position: Number(bar.value) });
+      });
+    }
+
+    bindSeekBar(seekBar);
+    bindSeekBar(stageSeekBar);
+
+    function togglePlayPause() {
+      if (!roomState?.current_track) return;
+      ensureAudioContextReady();
+      sendWs({ action: roomState.is_playing ? "pause" : "play" });
+    }
+
+    function triggerPrevTrack() {
+      sendWs({ type: "prev", action: "prev" });
+    }
+
+    function triggerNextTrack() {
+      sendWs({ type: "next", action: "next" });
+    }
+
+    playPauseBtn.addEventListener("click", togglePlayPause);
+    stagePlayPauseBtn.addEventListener("click", togglePlayPause);
+    prevBtn.addEventListener("click", triggerPrevTrack);
+    stagePrevBtn.addEventListener("click", triggerPrevTrack);
+    nextBtn.addEventListener("click", triggerNextTrack);
+    stageNextBtn.addEventListener("click", triggerNextTrack);
+    joinRoomBtn.addEventListener("click", () => connectRoom(roomInput.value));
+    clearQueueBtn.addEventListener("click", () => sendWs({ action: "clear_queue", keep_current: true }));
+
+    unlockBtn.addEventListener("click", async () => {
+      try {
+        ensureAudioContextReady();
+        await audio.play();
+        unlockBanner.classList.remove("visible");
+        sendWs({ action: "sync" });
+      } catch (_) {}
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && stageOpen) {
+        closeStageMode();
+        return;
+      }
+      const tag = (document.activeElement?.tagName || "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (!roomState?.current_track) return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePlayPause();
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        sendWs({ action: "seek", position: Math.max(0, (audio.currentTime || 0) - 5) });
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        const dur = Number.isFinite(audio.duration) ? audio.duration : (roomState.current_track.duration || 99999);
+        sendWs({ action: "seek", position: Math.min(dur, (audio.currentTime || 0) + 5) });
+      }
+    });
+
+    searchForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const q = searchInput.value.trim();
+      if (!q) return;
+      localFilterActive = false;
+      localFilterBtn.classList.remove("btn-accent-active");
+      searchResults.innerHTML = '<div class="empty">Поиск...</div>';
+      try {
+        const res = await apiFetch(`/api/search?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        renderTrackResultRows(searchResults, data.tracks || [], "Ничего не найдено");
+      } catch (err) {
+        searchResults.innerHTML = '<div class="empty">Ошибка поиска</div>';
+      }
+    });
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      authError.textContent = "";
+      authSubmitBtn.disabled = true;
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: authPasswordInput.value }),
+        });
+        if (!res.ok) {
+          let detail = "Неверный пароль";
+          try {
+            const err = await res.json();
+            if (err.detail) detail = err.detail;
+          } catch (_) {}
+          authError.textContent = detail;
+          return;
+        }
+        authPasswordInput.value = "";
+        hideAuthOverlay();
+        await Promise.all([loadLikes(), loadPins(), loadLocalTracks(false)]);
+        connectRoom(currentRoomId);
+      } catch (_) {
+        authError.textContent = "Ошибка соединения с сервером";
+      } finally {
+        authSubmitBtn.disabled = false;
+      }
+    });
+
+    window.squadDesktopAction = (cmd) => {
+      if (cmd === "toggle_play") {
+        togglePlayPause();
+      } else if (cmd === "next") {
+        sendWs({ action: "next" });
+      } else if (cmd === "vol_up" || cmd === "vol_down") {
+        const delta = cmd === "vol_up" ? 5 : -5;
+        const nextVol = Math.min(100, Math.max(0, Number(volumeSlider.value) + delta));
+        volumeSlider.value = String(nextVol);
+        audio.volume = nextVol / 100;
+        if (nextVol > 0 && audio.muted) {
+          audio.muted = false;
+          localStorage.setItem(STORAGE_MUTE_KEY, "false");
+        }
+        localStorage.setItem(STORAGE_VOL_KEY, String(nextVol));
+        renderVolumeUi();
+      }
+    };
+
+    async function checkAuthAndBoot() {
+      applyTheme(localStorage.getItem(STORAGE_THEME_KEY) || "glass");
+      initVolume();
+      buildEqUi();
+      applyAudioMagicStates();
+      applyCrossfadeUi();
+      startVisualizerLoop();
+      checkDesktopBridge();
+
+      try {
+        const res = await fetch("/api/auth/status");
+        const status = await res.json();
+        authRequired = Boolean(status.auth_required);
+        if (status.auth_required && !status.authenticated) {
+          showAuthOverlay();
+          return;
+        }
+        hideAuthOverlay();
+        await Promise.all([loadLikes(), loadPins(), loadLocalTracks(false)]);
+        connectRoom(currentRoomId);
+      } catch (_) {
+        connectRoom(currentRoomId);
+      }
+    }
+
+    setInterval(() => {
+      if (roomState?.is_playing && !authBlocked && !slowedEnabled) {
+        sendWs({ action: "sync" });
+      }
+    }, 15000);
+
+    checkAuthAndBoot();
+  </script>
+</body>
+</html>

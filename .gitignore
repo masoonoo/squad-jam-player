@@ -1,0 +1,49 @@
+# Secrets & config
+.env
+.env.*
+!.env.example
+.secret
+cookies.txt
+*cookies*.txt
+*.key
+*.pem
+*credentials*
+
+# Databases & SQLite journals
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+jam_player.db
+
+# Cache, archives & media
+cache/
+music/
+local_music/
+downloads/
+temp/
+temp_mom/
+*.tar.gz
+*.zip
+*.mp3
+*.flac
+*.m4a
+*.opus
+*.webm
+*.wav
+*.ogg
+*.aac
+
+# Python & builds
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.pyc
+*$py.class
+dist/
+build/
+*.spec
+*.log
+*.egg-info/

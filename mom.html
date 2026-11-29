@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/mom/manifest.json" />
+  <link rel="icon" href="/mom/icon.svg" />
+  <title>Музыка — Скачать MP3</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #dbe3ee;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px 14px 32px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Roboto", "Segoe UI", sans-serif;
+      font-size: 17px;
+      line-height: 1.4;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .search-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1 1 210px;
+      min-height: 52px;
+      padding: 12px 16px;
+      font-size: 1.05rem;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      background: #f8fafc;
+      color: var(--text);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      background: #ffffff;
+    }
+
+    .btn {
+      min-height: 52px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s, background 0.15s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.78;
+      cursor: wait;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-done {
+      background: var(--success);
+      color: #ffffff;
+    }
+
+    .error-banner {
+      display: none;
+      background: #fef2f2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-weight: 600;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    .results {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .track-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .track-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .cover {
+      width: 68px;
+      height: 68px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #e2e8f0;
+      flex-shrink: 0;
+    }
+
+    .track-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .track-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .track-artist {
+      font-size: 0.96rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .download-btn {
+      width: 100%;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 3px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="header">
+      <h1>Скачать музыку в MP3</h1>
+      <form id="search-form" class="search-form">
+        <input
+          id="search-input"
+          class="search-input"
+          type="search"
+          placeholder="Название песни или певец..."
+          autocomplete="off"
+        />
+        <button id="search-btn" class="btn btn-primary" type="submit">Найти</button>
+      </form>
+    </section>
+
+    <div id="error-banner" class="error-banner"></div>
+
+    <section id="results" class="results">
+      <div class="empty">Напишите название песни или имя певца сверху и нажмите «Найти»</div>
+    </section>
+  </main>
+
+  <script>
+    const searchForm = document.getElementById("search-form");
+    const searchInput = document.getElementById("search-input");
+    const searchBtn = document.getElementById("search-btn");
+    const resultsEl = document.getElementById("results");
+    const errorBanner = document.getElementById("error-banner");
+
+    function formatDuration(sec) {
+      if (!Number.isFinite(sec) || sec <= 0) return "";
+      const s = Math.floor(sec);
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${r.toString().padStart(2, "0")}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function showError(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.classList.add("visible");
+    }
+
+    function clearError() {
+      errorBanner.textContent = "";
+      errorBanner.classList.remove("visible");
+    }
+
+    function parseFilenameFromHeader(disposition, fallbackName) {
+      if (!disposition) return fallbackName;
+      const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+      if (utf8Match && utf8Match[1]) {
+        try {
+          return decodeURIComponent(utf8Match[1].trim());
+        } catch (_) {}
+      }
+      const asciiMatch = /filename="([^"]+)"/i.exec(disposition);
+      if (asciiMatch && asciiMatch[1]) {
+        return asciiMatch[1];
+      }
+      return fallbackName;
+    }
+
+    async function downloadTrack(track, btn) {
+      clearError();
+      btn.disabled = true;
+      btn.classList.remove("btn-done");
+      btn.classList.add("btn-primary");
+      btn.innerHTML = '<span class="spinner"></span><span>Готовим песню...</span>';
+
+      const params = new URLSearchParams({
+        title: track.title || "",
+        artist: track.artist || "",
+      });
+
+      try {
+        const res = await fetch(`/api/mom/download/${encodeURIComponent(track.id)}?${params.toString()}`);
+        if (!res.ok) {
+          let detail = "Не удалось скачать песню.";
+          try {
+            const errJson = await res.json();
+            if (errJson.detail) detail = errJson.detail;
+          } catch (_) {}
+          throw new Error(detail);
+        }
+
+        const blob = await res.blob();
+        const fallback = `${track.artist || "Музыка"} - ${track.title || "Песня"}.mp3`;
+        const filename = parseFilenameFromHeader(res.headers.get("Content-Disposition"), fallback);
+
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = blobUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+
+        btn.classList.remove("btn-primary");
+        btn.classList.add("btn-done");
+        btn.textContent = "Готово ✓";
+        btn.disabled = false;
+        setTimeout(() => {
+          btn.classList.remove("btn-done");
+          btn.classList.add("btn-primary");
+          btn.textContent = "Скачать MP3";
+        }, 3500);
+      } catch (err) {
+        showError(err.message || "Ошибка при скачивании песни.");
+        btn.classList.remove("btn-done");
+        btn.classList.add("btn-primary");
+        btn.textContent = "Скачать MP3";
+        btn.disabled = false;
+      }
+    }
+
+    searchForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearError();
+      const q = searchInput.value.trim();
+      if (!q) return;
+
+      searchBtn.disabled = true;
+      resultsEl.innerHTML = '<div class="empty">Ищем песни...</div>';
+
+      try {
+        const res = await fetch(`/api/mom/search?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Ошибка поиска");
+        }
+        const tracks = data.tracks || [];
+        if (!tracks.length) {
+          resultsEl.innerHTML = '<div class="empty">Ничего не найдено. Попробуйте написать иначе.</div>';
+          return;
+        }
+
+        resultsEl.innerHTML = "";
+        tracks.forEach((track) => {
+          const card = document.createElement("div");
+          card.className = "track-card";
+          const dur = formatDuration(track.duration);
+          const sub = dur ? `${escapeHtml(track.artist)} · ${dur}` : escapeHtml(track.artist);
+          card.innerHTML = `
+            <div class="track-top">
+              <img class="cover" src="${track.thumbnail || "/mom/icon.svg"}" alt="" />
+              <div class="track-info">
+                <div class="track-title">${escapeHtml(track.title)}</div>
+                <div class="track-artist">${sub}</div>
+              </div>
+            </div>
+            <button class="btn btn-primary download-btn" type="button">Скачать MP3</button>
+          `;
+          const btn = card.querySelector(".download-btn");
+          btn.addEventListener("click", () => downloadTrack(track, btn));
+          resultsEl.appendChild(card);
+        });
+      } catch (err) {
+        resultsEl.innerHTML = '<div class="empty">Не удалось выполнить поиск</div>';
+        showError(err.message || "Ошибка поиска");
+      } finally {
+        searchBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
