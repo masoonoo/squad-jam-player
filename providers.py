@@ -18,6 +18,7 @@ from mutagen.flac import Picture
 from ytmusicapi import YTMusic
 
 from cache_manager import touch_cache_file
+from config import APP_DIR
 
 
 @dataclass(slots=True)
@@ -258,9 +259,11 @@ class YTMusicProvider(AudioProvider):
         self,
         cache_dir: str | Path = "cache",
         on_download: Callable[[Path], Awaitable[None] | None] | None = None,
+        cookies_file: str | Path | None = None,
     ) -> None:
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self.cookies_file = (Path(cookies_file) if cookies_file else (APP_DIR / "cookies.txt")).resolve()
         self.ytm = YTMusic()
         self._on_download = on_download
         self._download_locks: dict[str, asyncio.Lock] = {}
@@ -387,7 +390,7 @@ class YTMusicProvider(AudioProvider):
         outtmpl = str(self.cache_dir / f"{track_id}.%(ext)s")
 
         ydl_opts: dict[str, Any] = {
-            "format": "bestaudio[ext=m4a]/bestaudio[ext=opus]/bestaudio[ext=webm]/bestaudio",
+            "format": "bestaudio[ext=m4a]/bestaudio",
             "outtmpl": outtmpl,
             "noplaylist": True,
             "quiet": True,
@@ -395,6 +398,8 @@ class YTMusicProvider(AudioProvider):
             "retries": 3,
             "fragment_retries": 3,
         }
+        if self.cookies_file.is_file():
+            ydl_opts["cookiefile"] = str(self.cookies_file.resolve())
 
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.download([url])
